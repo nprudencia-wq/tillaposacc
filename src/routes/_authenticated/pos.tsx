@@ -23,7 +23,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type ReceiptData } from "@/components/Receipt";
 import { SaleComplete, printReceipt } from "@/components/SaleComplete";
-import { cached, deviceStorageKey, enqueueSale, isNetworkError, stockAfterQueue, localReceipts, readLocalShift } from "@/lib/offline";
+import { cached, deviceStorageKey, enqueueSale, isNetworkError, stockAfterQueue, localReceipts, readLocalShift, saveConfirmedSale } from "@/lib/offline";
+import { priceOverrideError, submitCheckout } from "@/lib/checkout";
 import { internetAvailable, networkRead, setInternetAvailable } from "@/lib/connectivity";
 import { useSubscription } from "@/components/SubscriptionBanner";
 import { OpenShiftGate, ShiftBar, useOpenShift } from "@/components/Shift";
@@ -168,6 +169,8 @@ function Till({ shiftId }: { shiftId: string }) {
     if (v === null) return;
     const n = Math.round(Number(v) * 100) / 100;
     if (!Number.isFinite(n) || n < 0) { toast.error("Enter a valid price"); return; }
+    const error = priceOverrideError(n, listPrice(id), Number(products.find((p) => p.id === id)?.cost_price), !!me?.canOverridePrice, internetAvailable());
+    if (error) { toast.error(error); return; }
     try { await queueAudit("PRICE_OVERRIDE", { shift_id: shiftId, product_id: id, old_price: current, new_price: n }); }
     catch { toast.error("Could not save the price-change record"); return; }
     setLines((ls) => ls.map((l) => (l.product_id === id ? { ...l, unit_price: n } : l)));
@@ -267,7 +270,10 @@ function Till({ shiftId }: { shiftId: string }) {
       toast.error("Confirm the Rand conversion in Currency settings first"); return;
     }
     for (const line of lines) {
-      const stock = Number(products.find((p) => p.id === line.product_id)?.stock ?? 0);
+      const product = products.find((p) => p.id === line.product_id);
+      const priceError = priceOverrideError(line.unit_price, listPrice(line.product_id), Number(product?.cost_price), !!me?.canOverridePrice, internetAvailable());
+      if (priceError) { toast.error(priceError); return; }
+      const stock = Number(product?.stock ?? 0);
       const error = saleStockError(line.name, line.quantity, stock);
       if (error) { toast.error(error); return; }
     }
@@ -281,8 +287,52 @@ function Till({ shiftId }: { shiftId: string }) {
       if (limitError) { toast.error(limitError); return; }
       if (paidUSD(paid, rate, randRate) - total > 0.005) { toast.error("An on-account sale cannot give change"); return; }
     }
-    // Commit locally before doing any network work, even while online.
-    await saveOffline(paid);
+    const changedPrices = lines.some((l) => l.unit_price !== listPrice(l.product_id));
+    const wasOnline = internetAvailable();
+    if (!saleRef.current) saleRef.current = `SALE-${crypto.randomUUID()}`;
+    const ref = saleRef.current;
+    try {
+      const result = await submitCheckout({
+        online: wasOnline, changedPrices, networkError: isNetworkError,
+        saveOffline: async () => { setInternetAvailable(false); await saveOffline(paid, wasOnline ? ref : undefined); },
+        submit: async () => {
+          await syncQueue();
+          if (await readLocalShift()) throw new Error("Upload this shift before selling online");
+          const { data, error } = await networkRead(() => supabase.rpc("complete_sale_once", {
+            p_client_ref: ref, p_items: lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity, price: l.unit_price })),
+            p_payments: JSON.parse(JSON.stringify(paid)), p_discount: discount, p_currency: currency,
+            ...(customer ? { p_customer: customer.id } : {}),
+          }));
+          if (error) throw error;
+          return data as { sale_number: string; total: number; change: number; rate: number };
+        },
+      });
+      if (!result) return;
+      const at = new Date().toISOString();
+      const snapshot: ReceiptData = {
+        sale_number: result.sale_number, created_at: at, total: Number(result.total), change: Number(result.change), rate: Number(result.rate),
+        business: settings?.business_name ?? "", cashier: me?.name ?? "", customer: customer?.name ?? null, currency, subtotal, discount, payments: paid,
+        items: lines.map((l) => ({ name: l.name, quantity: l.quantity, unit_price: l.unit_price, line_total: l.quantity * l.unit_price })),
+      };
+      try {
+        await saveConfirmedSale({ client_ref: ref, sold_at: at, shift_id: shiftId, currency, discount, total: snapshot.total, rate, rand_rate: randRate, payments: paid,
+          items: lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity, unit_price: l.unit_price })), receipt: snapshot });
+      } catch { toast.warning("Sale accepted; this device could not save a reprint. Use Receipts when online."); }
+      const refs = paid.filter((p) => p.reference && !isCashMethod(p.method) && !isAccountMethod(p.method)).map((p) => ({ method: p.method, currency: p.currency, reference: p.reference }));
+      if (refs.length) {
+        try {
+          const { error } = await networkRead(() => supabase.rpc("set_sale_payment_references", { p_sale_number: result.sale_number, p_refs: JSON.parse(JSON.stringify(refs)) }));
+          if (error) throw error;
+        } catch { toast.warning("Sale accepted; payment references need checking in Receipts."); }
+      }
+      finish({ sale_number: result.sale_number, created_at: at, total: snapshot.total, change: snapshot.change, rate: snapshot.rate }, paid);
+      window.__lovableEvents?.track?.("project.till_sale_completed", { mode: "online", currency });
+      window.dispatchEvent(new Event("tilla-sale"));
+      void qc.invalidateQueries({ queryKey: ["products"] });
+    } catch (error) {
+      if (!isNetworkError(error)) saleRef.current = null;
+      toast.error((error as { message?: string }).message ?? "Sale was not accepted");
+    }
   }
 
   return (

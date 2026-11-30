@@ -49,12 +49,14 @@ function PayrollPage() {
 }
 
 function Salaries() {
+  const { data: me } = useStaff();
   const { data: staff = [] } = useStaffPay();
   const qc = useQueryClient();
   const [edit, setEdit] = useState<Record<string, { basic: string; allowances: string; nssa: boolean; paye: boolean }>>({});
   async function save(id: string) {
     const e = edit[id]; if (!e) return;
-    const { error } = await supabase.from("staff_pay_profiles").upsert({ store_id: me_store(staff, id), user_id: id, basic_salary: Number(e.basic) || 0, allowances: Number(e.allowances) || 0, nssa_exempt: !e.nssa, paye_exempt: !e.paye, updated_at: new Date().toISOString() }, { onConflict: "store_id,user_id" });
+    if (!me?.storeId) { toast.error("Wait for your shop to load"); return; }
+    const { error } = await supabase.from("staff_pay_profiles").upsert({ store_id: me.storeId, user_id: id, basic_salary: Number(e.basic) || 0, allowances: Number(e.allowances) || 0, nssa_exempt: !e.nssa, paye_exempt: !e.paye, updated_at: new Date().toISOString() }, { onConflict: "store_id,user_id" });
     if (error) { toast.error(error.message); return; }
     toast.success("Salary saved"); setEdit(({ [id]: _, ...rest }) => rest); qc.invalidateQueries({ queryKey: ["payroll-staff"] });
   }
@@ -82,11 +84,6 @@ function Salaries() {
     </div>
   );
 }
-// store_id defaults to the signed-in shop; the upsert key needs it, so reuse an existing row's value when present.
-function me_store(staff: { id: string; pay?: { store_id: string } | undefined }[], id: string) {
-  return staff.find((s) => s.id === id)?.pay?.store_id ?? staff.find((s) => s.pay)?.pay?.store_id ?? undefined as unknown as string;
-}
-
 function PayRuns() {
   const qc = useQueryClient();
   const { data: settings } = useSettings();
@@ -107,21 +104,27 @@ function PayRuns() {
     try {
       let id = run?.id;
       if (!id) { const { data, error } = await supabase.from("payroll_runs").insert({ period }).select("id").single(); if (error) throw error; id = data.id; }
-      const lines = staff.filter((s) => s.pay && Number(s.pay.basic_salary) + Number(s.pay.allowances) > 0).map((s) => {
+      if (!id) throw new Error("Pay run could not be created");
+      const runId = id;
+      const lines = staff.flatMap((s) => {
+        const pay = s.pay;
+        if (!pay || Number(pay.basic_salary) + Number(pay.allowances) <= 0) return [];
         const old = run?.lines.find((l) => l.user_id === s.id);
-        const c = calcPay({ basic: Number(s.pay!.basic_salary), allowances: Number(s.pay!.allowances), bonus: old?.bonus ?? 0, advances: old?.advances ?? 0, nssaExempt: s.pay!.nssa_exempt, payeExempt: s.pay!.paye_exempt });
-        return { run_id: id!, user_id: s.id, name: s.name, basic: Number(s.pay!.basic_salary), allowances: Number(s.pay!.allowances), bonus: old?.bonus ?? 0, ...c };
+        const c = calcPay({ basic: Number(pay.basic_salary), allowances: Number(pay.allowances), bonus: old?.bonus ?? 0, advances: old?.advances ?? 0, nssaExempt: pay.nssa_exempt, payeExempt: pay.paye_exempt });
+        return [{ run_id: runId, user_id: s.id, name: s.name, basic: Number(pay.basic_salary), allowances: Number(pay.allowances), bonus: old?.bonus ?? 0, ...c }];
       });
       if (!lines.length) throw new Error("Set salaries on the Salaries tab first");
-      await supabase.from("payroll_lines").delete().eq("run_id", id!);
+      const { error: deleteError } = await supabase.from("payroll_lines").delete().eq("run_id", runId);
+      if (deleteError) throw deleteError;
       const { error } = await supabase.from("payroll_lines").insert(lines); if (error) throw error;
       toast.success("Pay run calculated"); refresh();
     } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   }
   async function updateLine(l: Line, patch: { bonus?: number; advances?: number }) {
+    if (!l.id) return;
     const s = staff.find((x) => x.id === l.user_id);
     const c = calcPay({ basic: Number(l.basic), allowances: Number(l.allowances), bonus: patch.bonus ?? Number(l.bonus), advances: patch.advances ?? Number(l.advances), nssaExempt: s?.pay?.nssa_exempt ?? false, payeExempt: s?.pay?.paye_exempt ?? false });
-    const { error } = await supabase.from("payroll_lines").update({ bonus: patch.bonus ?? Number(l.bonus), ...c }).eq("id", l.id!);
+    const { error } = await supabase.from("payroll_lines").update({ bonus: patch.bonus ?? Number(l.bonus), ...c }).eq("id", l.id);
     if (error) toast.error(error.message); else refresh();
   }
   async function finalize() {
@@ -183,7 +186,7 @@ function PayRuns() {
 function printSlip(l: Line, month: string, shop: string) {
   const w = window.open("", "_blank", "width=380,height=640"); if (!w) return;
   const row = (k: string, v: number) => `<tr><td>${k}</td><td style="text-align:right">${usd(v)}</td></tr>`;
-  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
   w.document.write(`<html><head><title>Payslip</title><style>body{font-family:monospace;width:72mm;margin:4mm}table{width:100%}h3,p{text-align:center;margin:2px}</style></head><body>
   <h3>${esc(shop)}</h3><p>PAYSLIP ${month}</p><p>${esc(l.name)}</p><hr/><table>
   ${row("Basic salary", l.basic)}${row("Allowances", l.allowances)}${row("Bonus", l.bonus)}${row("Gross pay", l.gross)}</table><hr/><table>

@@ -708,6 +708,13 @@
       "when": 1795711765353,
       "tag": "0100_payroll_module",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796022051490,
+      "tag": "0101_payroll_membership_policy_fix",
+      "breakpoints": true
     }
   ]
 }

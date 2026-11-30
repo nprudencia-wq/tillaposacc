@@ -8,12 +8,39 @@ vi.mock("@/lib/local-db", () => ({
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc, from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: {}, error: null }) }) }) }) } }));
 vi.mock("@/lib/offline-credit", () => ({ creditSnapshot: async () => undefined, pendingRepayments: async () => [], syncRepayments: async () => true }));
 vi.mock("@/lib/settlement-queue", () => ({ readPendingSettlements: async () => [], syncSettlements: async () => true }));
-import { cached, deviceSales, enqueueSale, readQueue, setOfflineScope, stockAfterQueue, syncQueue, openLocalShift, closeShiftOffline, readPendingClose, type QueuedSale } from "./offline";
+import { cached, deviceSales, enqueueSale, readQueue, setOfflineScope, stockAfterQueue, syncQueue, openLocalShift, closeShiftOffline, readPendingClose, saveConfirmedSale, type QueuedSale } from "./offline";
 import { setInternetAvailable } from "./connectivity";
 const scope = { storeId: "shop", userId: "cashier" };
 const sale: QueuedSale = { client_ref: "sale-1", sold_at: "2026-11-07T13:00:00Z", shift_id: "shift", currency: "USD", discount: 0, items: [{ product_id: "bread", quantity: 2 }], payments: [{ method: "cash", currency: "USD", amount: 2 }], total: 2 };
 beforeEach(() => { mocks.storage.clear(); mocks.fail = false; mocks.rpc.mockReset(); localStorage.clear(); setOfflineScope(null); });
 describe("Durable disconnected sales", () => {
+  it("keeps confirmed online sales in device history without uploading them again", async () => {
+    setOfflineScope(scope);
+    await saveConfirmedSale(sale);
+    expect(readQueue()).toEqual([]);
+    expect((await deviceSales()).map((s) => s.client_ref)).toEqual(["sale-1"]);
+    mocks.rpc.mockResolvedValue({ error: null });
+    await syncQueue();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("does not mark a shift locally closed when a sale is already rejected", async () => {
+    setOfflineScope(scope); await enqueueSale(sale);
+    mocks.rpc.mockResolvedValue({ error: { message: "A changed price cannot be below the cost price" } });
+    await syncQueue();
+    await expect(closeShiftOffline("shift", { usd: 2, zig: 0, zar: 0, notes: "" })).rejects.toThrow("Resolve rejected sale sale-1");
+    expect(await readPendingClose()).toBeNull();
+    expect(readQueue()[0]?.error).toBe("A changed price cannot be below the cost price");
+  });
+  it("uploads another shift's sale even when an older closing shift has a rejected sale", async () => {
+    setOfflineScope(scope); await enqueueSale(sale);
+    await closeShiftOffline("shift", { usd: 2, zig: 0, zar: 0, notes: "" });
+    await enqueueSale({ ...sale, client_ref: "sale-2", shift_id: "later-shift" });
+    mocks.rpc.mockResolvedValueOnce({ error: { message: "Rejected" } }).mockResolvedValueOnce({ error: null });
+    expect(await syncQueue()).toEqual({ synced: 1, failed: 1 });
+    expect(mocks.rpc.mock.calls.map((c) => c[1].p_client_ref)).toEqual(["sale-1", "sale-2"]);
+    expect(readQueue().map((s) => s.client_ref)).toEqual(["sale-1"]);
+    expect((await readPendingClose())?.shift_id).toBe("shift");
+  });
   it("retains uploaded device sales across reload for offline reports without crossing cashiers", async () => {
     setOfflineScope(scope); await enqueueSale(sale);
     mocks.rpc.mockResolvedValue({ error: null }); await syncQueue();

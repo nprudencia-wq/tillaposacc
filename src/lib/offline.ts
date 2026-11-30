@@ -169,6 +169,24 @@ export async function localReceipts(): Promise<ReceiptData[]> {
   if (!activeScope) return [];
   return (await idbGet<ReceiptData[]>(deviceStorageKey(RECEIPTS_KEY))) ?? [];
 }
+/** Keep confirmed online sales for disconnected reprints without putting them back in the upload queue. */
+export async function saveConfirmedSale(s: QueuedSale) {
+  const scope = activeScope;
+  if (!scope) throw new Error("No store selected for this sale");
+  await queueReady;
+  await serialized(async () => {
+    if (!sameScope(scope)) throw new Error("Cashier changed. Sign back in before saving this sale.");
+    const key = scopedStorageKey(UPLOADED_KEY, scope);
+    const history = (await idbGet<QueuedSale[]>(key)) ?? [];
+    const entries: [string, unknown][] = [[key, mergeQueues(history, [{ ...s, store_id: scope.storeId, user_id: scope.userId }])]];
+    if (s.receipt) {
+      const receiptKey = scopedStorageKey(RECEIPTS_KEY, scope);
+      const receipts = (await idbGet<ReceiptData[]>(receiptKey)) ?? [];
+      entries.push([receiptKey, [s.receipt, ...receipts.filter((r) => r.sale_number !== s.receipt?.sale_number)].slice(0, 5000)]);
+    }
+    await idbSetMany(entries);
+  });
+}
 export function stockAfterQueue<T extends { id: string; stock: number | string }>(products: T[]): T[] {
   return products.map((p) => ({ ...p, stock: Number(p.stock) - readQueue().reduce((sum, sale) => sum + sale.items.filter((i) => i.product_id === p.id).reduce((n, i) => n + i.quantity, 0), 0) }));
 }
@@ -264,6 +282,9 @@ export async function readPendingClose(): Promise<PendingClose | null> {
 /** Close the current shift on this device. Its sales and the cash count upload later, in order. */
 export async function closeShiftOffline(shiftId: string, count: { usd: number; zig: number; zar: number; notes: string }): Promise<PendingClose> {
   if (!activeScope) throw new Error("Wait for your store account to load");
+  await queueReady;
+  const rejected = readQueue().find((s) => s.shift_id === shiftId && s.error);
+  if (rejected) throw new Error(`Resolve rejected sale ${rejected.receipt?.sale_number ?? rejected.client_ref} before closing: ${rejected.error}`);
   if (await readPendingClose()) throw new Error("A previous offline shift is still waiting to upload");
   const local = await readLocalShift();
   const p: PendingClose = { shift_id: shiftId, closed_at: new Date().toISOString(), ...count, local_shift: local?.id === shiftId ? local : null };
@@ -344,13 +365,16 @@ export async function syncQueue(timeout = 5000): Promise<{ synced: number; faile
     setInternetAvailable(true);
     await syncRegisterEvents(scope);
     // A shift closed offline goes first (its sales, then its count), so the next shift can't merge into it.
-    if (!(await syncPendingClose(scope, timeout))) return { synced, failed };
+    const pendingClose = await readPendingClose();
+    const closeUploaded = await syncPendingClose(scope, timeout);
+    if (!sameScope(scope) || !internetAvailable()) return { synced, failed };
     // Sales need their shift on the server first.
     if (!(await syncLocalShift(scope, timeout))) return { synced, failed };
     if (!(await syncRepayments(scope, timeout))) return { synced, failed };
     if (!(await syncCashMovements(scope, timeout))) return { synced, failed };
-    complete = true;
-    for (const s of readQueue()) {
+    complete = closeUploaded;
+    if (!closeUploaded) failed += readQueue().filter((s) => s.shift_id === pendingClose?.shift_id && s.error).length;
+    for (const s of readQueue().filter((s) => !pendingClose || s.shift_id !== pendingClose.shift_id)) {
       if (activeScope?.storeId !== scope.storeId || activeScope?.userId !== scope.userId) break;
       if (!belongsToScope(s, scope)) { failed++; continue; }
       const { error } = await networkRead(() => uploadSale(s), timeout);
