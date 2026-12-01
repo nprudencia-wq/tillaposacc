@@ -87,7 +87,7 @@ export async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
   if (!internetAvailable()) {
     const local = await readLocal();
     if (local !== undefined) return local;
-    throw new Error("No saved copy on this till. Connect once to download it.");
+    // No saved copy: the offline flag may be stale, so try the network once before giving up.
   }
   try {
     const v = await networkRead(fn);
@@ -100,6 +100,7 @@ export async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
       setInternetAvailable(false);
       const local = await readLocal();
       if (local !== undefined) return local;
+      throw new Error("No saved copy on this till. Connect once to download it.");
     }
     throw e;
   }
