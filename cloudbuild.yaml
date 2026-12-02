@@ -8,6 +8,5 @@ steps:
         npm install --allow-remote=all
         npm install seroval --allow-remote=all
         npm run build
-        DIR=$([ -f "dist/client/index.html" ] && echo "dist/client" || echo "dist")
-        printf '{"hosting":{"site":"project-0c3df959-6692-4269-a18","public":"%s","ignore":["firebase.json","**/.*","**/node_modules/**"],"rewrites":[{"source":"**","destination":"/index.html"}]}}\n' "$DIR" > firebase.json
+        printf '{"hosting":{"site":"project-0c3df959-6692-4269-a18","public":"dist","ignore":["firebase.json","**/.*","**/node_modules/**"],"rewrites":[{"source":"**","destination":"/index.html"}]}}\n' > firebase.json
         npx firebase-tools deploy --only hosting --project project-0c3df959-6692-4269-a18
