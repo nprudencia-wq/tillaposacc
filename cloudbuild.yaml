@@ -1,15 +1,1 @@
-steps:
-  - name: 'node:20'
-    entrypoint: 'bash'
-    args:
-      - '-c'
-      - |
-        set -e
-        node -e 'const fs=require("fs"),pkg=JSON.parse(fs.readFileSync("package.json","utf8"));if(pkg.overrides&&pkg.overrides.seroval)delete pkg.overrides.seroval;fs.writeFileSync("package.json",JSON.stringify(pkg,null,2));'
-        npm install --allow-remote=all
-        npm install seroval --allow-remote=all
-        npm run build
-        if [ -f "dist/client/index.html" ]; then OUT="dist/client"; elif [ -f ".output/public/index.html" ]; then OUT=".output/public"; else OUT="dist"; fi
-        echo "Detected build output folder: $$OUT"
-        printf '{"hosting":{"site":"project-0c3df959-6692-4269-a18","public":"%s","ignore":["firebase.json","**/.*","**/node_modules/**"],"rewrites":[{"source":"**","destination":"/index.html"}]}}\n' "$$OUT" > firebase.json
-        npx --yes firebase-tools deploy --only hosting --project project-0c3df959-6692-4269-a18 --non-interactive
+https://tillapos-api1-645011504947.africa-south1.run.app
