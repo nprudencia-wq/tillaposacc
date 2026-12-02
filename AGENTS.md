@@ -37,4 +37,3 @@
 - Rand checkout requires a store-scoped confirmation matching the current rate; rate changes invalidate confirmation and database sale/payment triggers enforce it. Why: ambiguous conversions must not enable trading.
 - GRN drafts are store-scoped, version-checked snapshots; locked posting delegates to receive_goods_currency and retains the linked receipt for deduplication. Why: temporary saves cannot change stock or double-receive.
 - Capacitor Android loads the live site via server.url; PIN login needs the server.
-- Cloud Run: Dockerfile builds with NITRO_PRESET=node-server; see deploy/. Why: second host, no code changes.
