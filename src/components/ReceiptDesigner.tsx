@@ -42,7 +42,7 @@ export function ReceiptDesigner({ store, logo }: { store?: StoreLike; logo?: Log
 
   async function save() {
     setBusy(true);
-    const { error } = await supabase.from("settings").update({ receipt_config: c as unknown as Json, updated_at: new Date().toISOString() }).eq("store_id", me?.storeId ?? "");
+    const { error } = await supabase.from("settings").update({ receipt_config: c as unknown as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("store_id", me?.storeId ?? "");
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Receipt layout saved");
