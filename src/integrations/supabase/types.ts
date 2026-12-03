@@ -1586,6 +1586,39 @@ export type Database = {
           },
         ]
       }
+      register_device_claims: {
+        Row: {
+          claimed_at: string
+          claimed_by: string
+          device_id: string
+          register_id: string
+          store_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          claimed_by: string
+          device_id: string
+          register_id: string
+          store_id: string
+        }
+        Update: {
+          claimed_at?: string
+          claimed_by?: string
+          device_id?: string
+          register_id?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "register_device_claims_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       register_heartbeats: {
         Row: {
           app_version: string
@@ -3555,6 +3588,19 @@ export type Database = {
           p_sale: string
         }
         Returns: Json
+      }
+      register_availability: {
+        Args: { p_device_id: string }
+        Returns: {
+          assigned_here: boolean
+          in_use: boolean
+          last_seen: string
+          register_id: string
+        }[]
+      }
+      register_in_use: {
+        Args: { p_register_id: string; p_store: string }
+        Returns: boolean
       }
       reserve_sale_numbers: { Args: { p_count: number }; Returns: number[] }
       return_to_supplier: {

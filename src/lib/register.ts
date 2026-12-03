@@ -24,4 +24,16 @@ export function saveRegister(storeId: string, identity: RegisterIdentity) {
   if (!isRegisterId(identity.registerId)) throw new Error("Choose REG-01 to REG-05");
   localStorage.setItem(`tilla-register:${storeId}`, JSON.stringify(identity));
   window.dispatchEvent(new Event("tilla-register"));
+}export type RegisterSlot = { register_id: string; assigned_here: boolean; in_use: boolean; last_seen: string | null };
+/** A register is free for this device unless another device has an open shift on it. */
+export function slotFree(slot: RegisterSlot) { return slot.assigned_here || !slot.in_use; }
+/** Prefer this device's own register, then the first free one. */
+export function pickDefaultRegister(slots: RegisterSlot[], current?: string | null): RegisterId | null {
+  const mine = slots.find((s) => s.register_id === current && slotFree(s)) ?? slots.find((s) => s.assigned_here);
+  const pick = mine ?? slots.find(slotFree);
+  return pick && isRegisterId(pick.register_id) ? pick.register_id : null;
+}
+export function clearRegister(storeId: string) {
+  localStorage.removeItem(`tilla-register:${storeId}`);
+  window.dispatchEvent(new Event("tilla-register"));
 }

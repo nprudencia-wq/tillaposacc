@@ -57,7 +57,7 @@ function PosPage() {
     </div>
   );
   if (isLoading) return <p className="p-8 text-muted-foreground">Loading till…</p>;
-  if (!shift) return <RegisterGate><OpenShiftGate /></RegisterGate>;
+  if (!shift) return <RegisterGate allowSwitch><OpenShiftGate /></RegisterGate>;
   return (
     <RegisterGate><div className="flex h-full flex-col">
       <ShiftBar shift={shift} canReadX={!!me?.canRefund} />

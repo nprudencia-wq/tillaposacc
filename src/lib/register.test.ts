@@ -6,3 +6,18 @@ describe("five-register setup", () => {
   it("syncs every 5 seconds and sends heartbeat every 5 minutes", () => { expect(SYNC_INTERVAL_MS).toBe(5000); expect(HEARTBEAT_INTERVAL_MS).toBe(300000); });
   it("removes credentials from error reports", () => { expect(redactError("Bearer abc.def https://x.test/a")).toBe("Bearer [redacted] [address]"); });
 });
+
+import { pickDefaultRegister as pick, slotFree as free } from "./register";
+describe("register release after shift", () => {
+  const slot = (id: string, assigned_here: boolean, in_use: boolean) => ({ register_id: id, assigned_here, in_use, last_seen: null });
+  it("a register whose shift has closed can be picked by another device", () => {
+    expect(free(slot("REG-01", false, false))).toBe(true);
+  });
+  it("a register with an open shift on another device cannot be picked", () => {
+    expect(free(slot("REG-01", false, true))).toBe(false);
+    expect(pick([slot("REG-01", false, true), slot("REG-02", false, false)])).toBe("REG-02");
+  });
+  it("keeps this device's own register first", () => {
+    expect(pick([slot("REG-01", false, false), slot("REG-03", true, true)], "REG-03")).toBe("REG-03");
+  });
+});

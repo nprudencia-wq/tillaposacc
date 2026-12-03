@@ -4,13 +4,12 @@ import { Monitor, RefreshCw } from "lucide-react";
 import { useStaff } from "@/hooks/use-staff";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { currentScope, isSyncing, readQueue, readLocalShift, readPendingClose } from "@/lib/offline";
 import { pendingCashMovements } from "@/lib/offline-cash";
 import { pendingRepayments } from "@/lib/offline-credit";
 import { readPendingSettlements } from "@/lib/settlement-queue";
 import { internetAvailable } from "@/lib/connectivity";
-import { REGISTER_IDS, HEARTBEAT_INTERVAL_MS, APP_VERSION, readRegister, saveRegister, deviceId, type RegisterId, type RegisterIdentity } from "@/lib/register";
+import { HEARTBEAT_INTERVAL_MS, APP_VERSION, readRegister, saveRegister, clearRegister, deviceId, pickDefaultRegister, slotFree, type RegisterId, type RegisterIdentity, type RegisterSlot } from "@/lib/register";
 import { logSystemError, registerEventCount } from "@/lib/register-events";
 import { hardwareStatus } from "@/lib/hardware";
 
@@ -24,30 +23,64 @@ function useIdentity() {
   }, [me?.storeId]);
   return { me, identity };
 }
-export function RegisterGate({ children }: { children: ReactNode }) {
+export function RegisterGate({ children, allowSwitch = false }: { children: ReactNode; allowSwitch?: boolean }) {
   const { me, identity } = useIdentity();
-  const [selected, setSelected] = useState<RegisterId>("REG-01");
+  const [slots, setSlots] = useState<RegisterSlot[] | null>(null);
+  const [selected, setSelected] = useState<RegisterId | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const load = async () => {
+    if (!internetAvailable()) return;
+    const { data, error } = await supabase.rpc("register_availability", { p_device_id: deviceId() });
+    if (error || !data) return;
+    const rows = data as RegisterSlot[];
+    setSlots(rows);
+    setSelected((prev) => prev ?? pickDefaultRegister(rows, identity?.registerId));
+    // Another device took over this register after our shift closed: forget it here.
+    if (me?.storeId && identity && !rows.find((r) => r.register_id === identity.registerId)?.assigned_here) clearRegister(me.storeId);
+  };
+  useEffect(() => { if (me?.storeId && (allowSwitch || !identity)) void load(); }, [me?.storeId, identity?.registerId, allowSwitch]);
   if (!me) return <p className="p-6 text-muted-foreground">Loading register…</p>;
-  if (identity) return children;
+  if (identity && !picking) return <>
+    {allowSwitch && <div className="flex items-center justify-center gap-2 pt-4 text-sm text-muted-foreground">
+      <Monitor className="h-4 w-4" />This till is <b className="text-foreground">{identity.registerId}</b>
+      <Button size="sm" variant="outline" onClick={() => { setPicking(true); void load(); }}>Change register</Button>
+    </div>}
+    {children}
+  </>;
   async function assign() {
-    if (!me || !internetAvailable()) { toast.error("Connect once for register setup"); return; }
+    if (!me || !selected) return;
+    if (!internetAvailable()) { toast.error("Connect to the internet to pick a register"); return; }
     setBusy(true);
     try {
       const id = deviceId();
       const { error } = await supabase.rpc("assign_register", { p_register_id: selected, p_device_id: id });
       if (error) throw error;
       saveRegister(me.storeId, { registerId: selected, deviceId: id });
-    } catch (error) { toast.error((error as Error).message); }
+      setPicking(false);
+      toast.success(`This till is now ${selected}`);
+    } catch (error) { toast.error((error as Error).message); void load(); }
     finally { setBusy(false); }
   }
   return <section className="mx-auto flex w-full max-w-md flex-col gap-5 p-6 pt-16">
     <Monitor className="h-10 w-10 text-primary" />
-    <h1 className="font-display text-2xl font-bold">Assign this register</h1>
-    {me.canManageStaff ? <>
-      <Select value={selected} onValueChange={(value) => setSelected(value as RegisterId)}><SelectTrigger aria-label="Register ID"><SelectValue /></SelectTrigger><SelectContent>{REGISTER_IDS.map((id) => <SelectItem key={id} value={id}>{id}</SelectItem>)}</SelectContent></Select>
-      <Button disabled={busy} onClick={() => void assign()}>{busy ? "Assigning…" : "Assign register"}</Button>
-    </> : <p className="text-muted-foreground">A manager must sign in once to assign this device.</p>}
+    <h1 className="font-display text-2xl font-bold">Pick a register</h1>
+    <p className="text-sm text-muted-foreground">Any free register can be used on this device. A register is busy only while a shift is open on it.</p>
+    {!slots ? <p className="text-muted-foreground">{internetAvailable() ? "Checking registers…" : "Connect to the internet to pick a register."}</p> : <>
+      <div className="grid gap-2" role="radiogroup" aria-label="Register">
+        {slots.map((s) => {
+          const free = slotFree(s);
+          return <button key={s.register_id} type="button" role="radio" aria-checked={selected === s.register_id} disabled={!free}
+            onClick={() => setSelected(s.register_id as RegisterId)}
+            className={`flex items-center justify-between rounded-md border px-4 py-3 text-left text-sm font-semibold transition-colors disabled:opacity-50 ${selected === s.register_id ? "border-primary bg-primary/10" : "border-border"}`}>
+            <span>{s.register_id}</span>
+            <span className={`text-xs ${free ? "text-success" : "text-destructive"}`}>{s.assigned_here ? "This device" : s.in_use ? "In use – shift open" : "Available"}</span>
+          </button>;
+        })}
+      </div>
+      <Button disabled={busy || !selected} onClick={() => void assign()}>{busy ? "Saving…" : `Use ${selected ?? "register"}`}</Button>
+      {identity && <Button variant="ghost" onClick={() => setPicking(false)}>Cancel</Button>}
+    </>}
   </section>;
 }
 export function RegisterStatus() {
