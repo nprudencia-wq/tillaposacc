@@ -1,1 +1,2 @@
 - Stores bin cards derive main-store receipts/issues/balances from stock_movements, excluding secondary-branch entries; location metadata never changes stock or accounting. Why: one audit ledger avoids duplicate stock and invented balances.
+- Stores accounting treatments use src/lib/stock-integration.ts only for navigation/display; stock accounting uses immutable stock_movements.unit_cost_usd and source-document postings remain authoritative. Why: future cost edits must not revalue past corrections or duplicate document postings.

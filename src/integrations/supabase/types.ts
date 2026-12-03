@@ -2314,6 +2314,7 @@ export type Database = {
           reference: string | null
           store_id: string | null
           type: string
+          unit_cost_usd: number | null
           user_id: string | null
         }
         ComputedFields: never
@@ -2328,6 +2329,7 @@ export type Database = {
           reference?: string | null
           store_id?: string | null
           type: string
+          unit_cost_usd?: number | null
           user_id?: string | null
         }
         Update: {
@@ -2341,6 +2343,7 @@ export type Database = {
           reference?: string | null
           store_id?: string | null
           type?: string
+          unit_cost_usd?: number | null
           user_id?: string | null
         }
         Relationships: [

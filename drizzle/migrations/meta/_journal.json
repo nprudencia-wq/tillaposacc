@@ -750,6 +750,13 @@
       "when": 1796314640189,
       "tag": "0106_protect_bin_location_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796315184997,
+      "tag": "0107_automate_stores_stock_accounting",
+      "breakpoints": true
     }
   ]
 }
