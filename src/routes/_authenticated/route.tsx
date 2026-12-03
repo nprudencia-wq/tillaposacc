@@ -1,7 +1,7 @@
 import { BackBar } from "@/components/BackBar";
 import { createFileRoute, Outlet, redirect, Link, useNavigate, Navigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, ShoppingCart, Boxes, Receipt, LogOut, BarChart3, Users, Wallet, Clock, CreditCard, Contact, ClipboardList, Store, BookOpen, Pencil, Settings } from "lucide-react";
+import { LayoutDashboard, ShoppingCart, Boxes, Receipt, LogOut, LockKeyhole, BarChart3, Users, Wallet, Clock, CreditCard, Contact, ClipboardList, Store, BookOpen, Pencil, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useStaff } from "@/hooks/use-staff";
 import { hasDeviceLogin, clearDeviceSession } from "@/lib/offline-session";
@@ -14,12 +14,14 @@ import { SubscriptionBanner } from "@/components/SubscriptionBanner";
 import { InstallButton } from "@/components/InstallButton";
 import { useShopUpdates } from "@/hooks/use-shop-updates";
 import { RegisterStatus } from "@/components/RegisterStatus";
+import { Button } from "@/components/ui/button";
+import { workspaceSignIn } from "@/lib/workspace";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     // Falls back to the saved device sign-in when the internet is down, even with Wi-Fi connected.
-    if (!(await hasDeviceLogin())) throw redirect({ to: "/auth" });
+    if (!(await hasDeviceLogin())) throw redirect({ to: workspaceSignIn(location.pathname) });
   },
   component: AppLayout,
 });
@@ -88,7 +90,7 @@ function AppLayout() {
     qc.clear();
     clearDeviceSession();
     await supabase.auth.signOut({ scope: "local" });
-    navigate({ to: "/auth", replace: true });
+    navigate({ to: workspaceSignIn(pathname), replace: true });
   }
 
   // Till-only staff (cashiers): no back office, just the till with a clear sign-out.
@@ -102,19 +104,19 @@ function AppLayout() {
             <div className="font-display text-lg font-bold">Tilla<span className="text-sidebar-primary">POS</span></div>
             <span className="rounded bg-sidebar-accent px-2 py-0.5 text-xs font-semibold uppercase tracking-wider">Till</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
             <RegisterStatus />
             {me && <span className="hidden text-sm sm:inline">{me.name} · {me.roles.map((r) => roleLabels[r] ?? r).join(", ")}</span>}
             {me?.backOffice && (
-              <Link to="/dashboard" className="flex items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-sm font-semibold hover:bg-sidebar-accent">
+              <Button asChild variant="secondary" size="sm"><Link to="/dashboard">
                 <LayoutDashboard className="h-4 w-4" />Back office
-              </Link>
+              </Link></Button>
             )}
             <InstallButton />
             <ClockButton />
-            <button onClick={signOut} className="flex items-center gap-2 rounded-lg bg-sidebar-accent px-3 py-2 text-sm font-semibold hover:opacity-90">
-              <LogOut className="h-4 w-4" />Sign out
-            </button>
+            <Button onClick={signOut} variant="secondary" size="sm">
+              <LockKeyhole className="h-4 w-4" />Lock / Switch cashier
+            </Button>
           </div>
         </header>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col"><SubscriptionBanner /><OfflineBar /><div className="min-h-0 flex-1"><Outlet /></div></main>
@@ -133,7 +135,7 @@ function AppLayout() {
       <aside className="flex shrink-0 items-center gap-1 bg-sidebar px-3 py-2 text-sidebar-foreground md:w-56 md:flex-col md:items-stretch md:px-3 md:py-5 print:hidden">
         <div className="hidden px-3 pb-6 font-display text-xl font-bold md:block">Tilla<span className="text-sidebar-primary">POS</span> <span className="text-xs font-normal opacity-60">· Back Office</span></div>
         <nav className="flex flex-1 gap-1 overflow-x-auto md:flex-col">
-          <Link to="/pos" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium opacity-80 transition hover:bg-sidebar-accent hover:opacity-100 md:mb-2">
+          <Link to="/till" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium opacity-80 transition hover:bg-sidebar-accent hover:opacity-100 md:mb-2">
             <ShoppingCart className="h-5 w-5" /><span className="hidden sm:inline">Open till</span>
           </Link>
           {visibleGroups.map((g) => {

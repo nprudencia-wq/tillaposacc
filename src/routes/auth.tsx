@@ -18,14 +18,15 @@ import { internetAvailable, setInternetAvailable } from "@/lib/connectivity";
 import { useQueryClient } from "@tanstack/react-query";
 import { getShopLabel } from "@/lib/till-pairing";
 import { getDeviceName } from "@/lib/device-name";
+import { workspaceDestination } from "@/lib/workspace";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Tilla POS" },
-      { name: "description", content: "Staff sign in to the Tilla POS till and stock system." },
-      { property: "og:title", content: "Sign in — Tilla POS" },
-      { property: "og:description", content: "Staff sign in to the Tilla POS till and stock system." },
+      { title: "Back Office sign in — Tilla POS" },
+      { name: "description", content: "Sign in to Tilla Back Office to manage your shop, inventory, staff and accounting." },
+      { property: "og:title", content: "Back Office sign in — Tilla POS" },
+      { property: "og:description", content: "Manage your shop, inventory, staff and accounting in Tilla Back Office." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/auth")({
 
 export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "pin">("pin");
+  const [mode, setMode] = useState<"in" | "pin">(tillOnly ? "pin" : "in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,10 +55,16 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
   };
 
   useEffect(() => {
+    let active = true;
     void hasDeviceLogin().then((signedIn) => {
-      if (signedIn) navigate({ to: "/pos", replace: true });
-    });
-  }, [navigate]);
+      if (!signedIn || !active) return;
+      if (tillOnly) { void navigate({ to: "/pos", replace: true }); return; }
+      void qc.fetchQuery({ queryKey: ["me"], queryFn: fetchStaff }).then((me) => {
+        if (active) void navigate({ to: workspaceDestination(false, !!me?.backOffice), replace: true });
+      }).catch(() => {});
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [navigate, qc, tillOnly]);
 
   async function prepareSession(session: Session, verifiedPin?: string) {
     rememberDeviceSession(session);
@@ -69,6 +76,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
       await rememberPin(me?.username || email, verifiedPin, session.user.id, session,
         [me?.username || "", me?.name || "", session.user.email || ""]);
     }
+    return me;
   }
 
   async function submit(e?: React.FormEvent) {
@@ -108,9 +116,9 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
         const { data: v, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
         if (error || !v.session) throw new Error("Couldn't sign in, try your password");
         if (activation && v.session.user.id !== activation.user.id) throw new Error("Use the PIN for the account you just signed in with.");
-        await prepareSession(v.session, pin);
+        const me = await prepareSession(v.session, pin);
         void supabase.rpc("log_event", { p_action: "pin_login" });
-        navigate({ to: "/pos", replace: true });
+        navigate({ to: workspaceDestination(tillOnly, !!me?.backOffice), replace: true });
       } else if (mode === "in") {
         const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail(email), password });
         if (error) throw new Error(/invalid/i.test(error.message) ? "Wrong username or password" : error.message);
@@ -169,16 +177,17 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
   return (
     <div className="flex min-h-screen flex-col bg-sidebar text-sidebar-foreground">
       <header className="flex items-center justify-between px-5 py-4">
-        <Link to="/" className="font-display text-xl font-bold">Tilla<span className="text-sidebar-primary">POS</span> <span className="text-sm font-normal opacity-70">· {[label.shop, label.till || "Main Till"].filter(Boolean).join(" · ")}</span></Link>
+        <Link to="/" className="font-display text-xl font-bold">Tilla<span className="text-sidebar-primary">POS</span> <span className="text-sm font-normal opacity-70">· {tillOnly ? [label.shop, label.till || "Till"].filter(Boolean).join(" · ") : "Back Office"}</span></Link>
         <span className={`flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${online ? "bg-primary/15 text-primary" : "bg-destructive/15 text-destructive"}`}>
-          <span className={`h-2 w-2 rounded-full ${online ? "bg-primary" : "bg-destructive"}`} />{online ? "Online" : "Offline — till still works"}
+          <span className={`h-2 w-2 rounded-full ${online ? "bg-primary" : "bg-destructive"}`} />{online ? "Online" : tillOnly ? "Offline — till still works" : "Offline"}
         </span>
       </header>
       <main className="grid flex-1 place-items-center px-4 pb-8">
-        <div className="w-full max-w-sm rounded-2xl bg-card p-6 text-card-foreground shadow-soft">
+        <div className="w-full max-w-sm rounded-lg bg-card p-6 text-card-foreground shadow-soft">
           {mode === "pin" ? (
             <form onSubmit={submit} className="space-y-4">
-              {activation && <p className="text-center text-sm font-semibold">Enable offline PIN on this device</p>}
+              <h1 className="text-center text-xl font-bold">{tillOnly ? "Till sign in" : "Verify your PIN"}</h1>
+              {activation && <p className="text-center text-sm font-semibold">Confirm your PIN</p>}
               {showPicker ? (
                 <div className="space-y-3">
                   <p className="text-center text-sm font-semibold">Who is signing in?</p>
@@ -221,24 +230,20 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
                   </div>
                 </>
               )}
-              {activation && <Button type="button" variant="ghost" className="w-full" onClick={() => navigate({ to: "/pos", replace: true })}>Not now — Open till</Button>}
+              {activation && tillOnly && <Button type="button" variant="ghost" className="w-full" onClick={() => navigate({ to: "/pos", replace: true })}>Not now — Open till</Button>}
             </form>
           ) : (
             <form onSubmit={submit} className="space-y-4">
-              <h1 className="text-xl font-bold">Manager / Back Office</h1>
-              <p className="text-sm text-muted-foreground">Sign in with your username and password. Forgot it? Ask your manager to reset it.</p>
-              <div className="space-y-1.5"><Label htmlFor="username">Username</Label><Input id="username" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+              <h1 className="text-xl font-bold">Back Office sign in</h1>
+              <div className="space-y-1.5"><Label htmlFor="username">Email or username</Label><Input id="username" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
               <div className="space-y-1.5"><Label htmlFor="password">Password</Label><Input id="password" autoComplete="current-password" type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
               <Button type="submit" className="w-full" size="lg" disabled={busy}>Sign in</Button>
               <Button type="button" variant="outline" className="w-full" onClick={google}>Continue with Google</Button>
-              <Button type="button" variant="ghost" className="w-full" onClick={() => setMode("pin")}>Back to till PIN</Button>
+              <Button asChild variant="ghost" className="w-full"><Link to="/till">Till sign in</Link></Button>
             </form>
           )}
         </div>
-        {mode === "pin" && !activation && !tillOnly && (
-          <button type="button" onClick={() => setMode("in")} className="mt-6 text-sm underline opacity-80">Manager / Back Office login</button>
-        )}
-        <p className="mt-3 text-xs opacity-60">Staff accounts are created by your store owner.</p>
+        {tillOnly && <Button asChild variant="ghost" className="mt-4"><Link to="/auth">Back Office sign in</Link></Button>}
       </main>
     </div>
   );

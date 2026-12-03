@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Separate Till/POS and Back Office entrances, login destinations and lock/switch controls; signed-in owner navigation, lock-to-PIN and desktop/mobile checked without changing shop records. Eleven focused tests pass; fresh credential/PIN entry and publishing not performed.
 - [ ] Current monitoring fixes: confirm online checkout before receipt, preserve rejected queues without blocking unrelated uploads, and repair salary/pay-line membership checks.
 - [ ] Current monitoring register lock: prepare safe migration/replacement plan preserving unsent sales from old devices before changing register ownership.
 - [ ] Payroll under Staff & shifts: fixed USD monthly salaries, configurable confirmed statutory rates, protected monthly drafts/finalisation, payslips and accounting; verify isolated test pay run without changing shop finances.
