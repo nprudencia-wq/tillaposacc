@@ -10,6 +10,7 @@ export const homePages = [
   { label: "How it works", to: "/how-it-works", summary: "From creating your shop to opening your first shift." },
   { label: "Pricing", to: "/pricing", summary: "US$10 per till per month, with a 14-day free trial." },
   { label: "Multi-device", to: "/multi-device", summary: "Your shop on computers, tablets and phones." },
+  { label: "User manual", to: "/manual", summary: "The complete Tilla POS user and operations guide." },
 ] as const;
 
 export function HomeLayout({ children, detail = false }: { children: ReactNode; detail?: boolean }) {
@@ -30,7 +31,7 @@ export function HomeLayout({ children, detail = false }: { children: ReactNode; 
     <main className="flex-1">{detail && <div className="home-container pt-5"><BackBar home="/" inline /></div>}{children}</main>
     <footer className="bg-sidebar text-sidebar-foreground"><div className="home-container flex flex-wrap items-center justify-between gap-6 py-9">
       <Link to="/" className="font-display text-2xl font-bold">Tilla<span className="text-sidebar-primary"> POS.</span></Link>
-      <nav aria-label="Quick access" className="flex flex-wrap gap-x-6 gap-y-3 text-sm"><Link to="/till" className="hover:text-sidebar-primary">Till / POS</Link><Link to="/auth" className="hover:text-sidebar-primary">Back Office</Link><Link to="/portal" className="hover:text-sidebar-primary">Owner portal</Link><Link to="/signup" className="hover:text-sidebar-primary">Start free trial</Link></nav>
+      <nav aria-label="Quick access" className="flex flex-wrap gap-x-6 gap-y-3 text-sm"><Link to="/till" className="hover:text-sidebar-primary">Till / POS</Link><Link to="/auth" className="hover:text-sidebar-primary">Back Office</Link><Link to="/portal" className="hover:text-sidebar-primary">Owner portal</Link><Link to="/manual" className="hover:text-sidebar-primary">User manual</Link><Link to="/signup" className="hover:text-sidebar-primary">Start free trial</Link></nav>
     </div><div className="home-container flex flex-wrap justify-between gap-3 border-t border-sidebar-border py-5 text-xs text-sidebar-foreground/60"><span>© 2026 Tilla POS</span><span className="flex items-center gap-2"><RefreshCw className="size-3" />Your till. Your stock. Your books.</span></div></footer>
   </div>;
 }

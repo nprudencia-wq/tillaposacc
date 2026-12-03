@@ -189,3 +189,18 @@
   #bin-card-print table { width: 100%; }
   #bin-card-print tr { break-inside: avoid; }
 }
+
+@media print {
+  body:has(#manual-print) * { visibility: visible; }
+  .manual-page > .home-page { display: none; }
+  #manual-print { display: block; margin: 0; padding: 0; color: var(--foreground); background: var(--card); font-size: 10pt; }
+  #manual-print h1 { font-size: 24pt; margin-block: 8mm; }
+  #manual-print h2 { font-size: 18pt; margin-block: 6mm; break-after: avoid; }
+  #manual-print h3 { font-size: 12pt; margin-block: 5mm 3mm; break-after: avoid; }
+  #manual-print p, #manual-print li { line-height: 1.6; orphans: 3; widows: 3; }
+  #manual-print .text-sm { font-size: 10pt; }
+  #manual-print .manual-print-chapter { break-before: page; }
+  #manual-print .manual-print-contents { margin-top: 10mm; }
+  #manual-print .manual-print-contents li { margin-block: 2mm; }
+  #manual-print .bg-muted { background: transparent; }
+}

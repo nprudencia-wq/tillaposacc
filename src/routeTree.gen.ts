@@ -15,6 +15,7 @@ import { Route as AccountingCreditRouteImport } from './routes/accounting-credit
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as ManualRouteImport } from './routes/manual'
 import { Route as MultiDeviceRouteImport } from './routes/multi-device'
 import { Route as PortalRouteImport } from './routes/portal'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -75,6 +76,11 @@ const FeaturesRoute = FeaturesRouteImport.update({
 const HowItWorksRoute = HowItWorksRouteImport.update({
   id: '/how-it-works',
   path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManualRoute = ManualRouteImport.update({
+  id: '/manual',
+  path: '/manual',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MultiDeviceRoute = MultiDeviceRouteImport.update({
@@ -247,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/features': typeof FeaturesRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/manual': typeof ManualRoute
   '/multi-device': typeof MultiDeviceRoute
   '/portal': typeof PortalRoute
   '/pricing': typeof PricingRoute
@@ -286,6 +293,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/features': typeof FeaturesRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/manual': typeof ManualRoute
   '/multi-device': typeof MultiDeviceRoute
   '/portal': typeof PortalRoute
   '/pricing': typeof PricingRoute
@@ -327,6 +335,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/features': typeof FeaturesRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/manual': typeof ManualRoute
   '/multi-device': typeof MultiDeviceRoute
   '/portal': typeof PortalRoute
   '/pricing': typeof PricingRoute
@@ -368,6 +377,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/features'
     | '/how-it-works'
+    | '/manual'
     | '/multi-device'
     | '/portal'
     | '/pricing'
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/features'
     | '/how-it-works'
+    | '/manual'
     | '/multi-device'
     | '/portal'
     | '/pricing'
@@ -447,6 +458,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/features'
     | '/how-it-works'
+    | '/manual'
     | '/multi-device'
     | '/portal'
     | '/pricing'
@@ -488,6 +500,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   FeaturesRoute: typeof FeaturesRoute
   HowItWorksRoute: typeof HowItWorksRoute
+  ManualRoute: typeof ManualRoute
   MultiDeviceRoute: typeof MultiDeviceRoute
   PortalRoute: typeof PortalRoute
   PricingRoute: typeof PricingRoute
@@ -538,6 +551,13 @@ declare module '@tanstack/react-router' {
       path: '/how-it-works'
       fullPath: '/how-it-works'
       preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manual': {
+      id: '/manual'
+      path: '/manual'
+      fullPath: '/manual'
+      preLoaderRoute: typeof ManualRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/multi-device': {
@@ -835,6 +855,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   FeaturesRoute: FeaturesRoute,
   HowItWorksRoute: HowItWorksRoute,
+  ManualRoute: ManualRoute,
   MultiDeviceRoute: MultiDeviceRoute,
   PortalRoute: PortalRoute,
   PricingRoute: PricingRoute,

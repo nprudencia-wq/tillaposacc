@@ -23,3 +23,4 @@
 - Online checkout awaits complete_sale_once before receipts; only normal-priced sales can fall back to the durable offline queue, sharing a client reference across retries. Why: business rejections must not hand over goods.
 - A pending close retains rejected sales and its count without stopping unrelated uploads; known rejections prevent a new local close. Why: preserve drawer reconciliation without freezing other queues.
 - Registers are held by a device only while an open shift (cashier_shifts.device_name = register) exists; `assign_register` lets any staff device take a free slot, and `register_device_claims` keeps past device claims so earlier queued sales/events still upload. Why: closed registers must be reusable on any till without losing offline uploads.
+- Public manual chapters share structured content with browser print and on-demand PDF export. Why: filtered or collapsed reading views must never omit chapters from downloads.
