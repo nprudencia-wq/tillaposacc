@@ -104,6 +104,7 @@ function AppLayout() {
       <div className="flex h-screen flex-col overflow-hidden">
         <header className="flex flex-wrap items-center justify-between gap-3 bg-sidebar px-4 py-2 text-sidebar-foreground print:hidden">
           <div className="flex items-center gap-3">
+            <BackBar home="/" inline />
             <div className="font-display text-lg font-bold">Tilla<span className="text-sidebar-primary">POS</span></div>
             <span className="rounded bg-sidebar-accent px-2 py-0.5 text-xs font-semibold uppercase tracking-wider">Till</span>
           </div>

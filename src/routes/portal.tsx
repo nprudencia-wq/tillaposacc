@@ -1,3 +1,4 @@
+import { BackBar } from "@/components/BackBar";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -31,7 +32,7 @@ function PortalPage() {
   return (
     <div className="min-h-screen bg-sidebar text-sidebar-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <Link to="/" className="font-display text-xl font-bold">Tilla<span className="text-sidebar-primary">POS</span> <span className="text-sm font-normal opacity-70">· Owner portal</span></Link>
+        <div className="flex min-w-0 items-center gap-3"><BackBar home="/" inline /><Link to="/" className="font-display text-xl font-bold">Tilla<span className="text-sidebar-primary">POS</span> <span className="text-sm font-normal opacity-70">· Owner portal</span></Link></div>
         {signedIn ? <Button asChild variant="secondary"><Link to="/dashboard">Back Office</Link></Button>
           : <Button asChild variant="secondary"><Link to="/auth">Sign in</Link></Button>}
       </header>

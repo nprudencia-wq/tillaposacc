@@ -1,3 +1,4 @@
+import { BackBar } from "@/components/BackBar";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -48,7 +49,7 @@ function SignupPage() {
   return (
     <div className="min-h-screen bg-sidebar text-sidebar-foreground">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
-        <Link to="/" className="font-display text-xl font-bold">Tilla<span className="text-sidebar-primary">POS</span></Link>
+        <div className="flex min-w-0 items-center gap-3"><BackBar home="/" inline /><Link to="/" className="font-display text-xl font-bold">Tilla<span className="text-sidebar-primary">POS</span></Link></div>
         <Button asChild variant="secondary"><Link to="/auth">Sign in</Link></Button>
       </header>
       <main className="mx-auto grid max-w-5xl gap-10 px-6 pb-20 pt-6 md:grid-cols-2">

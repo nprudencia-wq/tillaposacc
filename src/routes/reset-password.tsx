@@ -1,3 +1,4 @@
+import { BackBar } from "@/components/BackBar";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -69,6 +70,7 @@ function ResetPasswordPage() {
   }
   return <main className="grid min-h-screen place-items-center bg-sidebar px-4 py-8 text-sidebar-foreground">
     <div className="w-full max-w-sm space-y-5">
+      <BackBar home="/auth" inline />
       <Link to="/" className="block text-center font-display text-2xl font-bold">Tilla<span className="text-sidebar-primary">POS</span></Link>
       <section className="space-y-4 rounded-lg bg-card p-6 text-card-foreground shadow-soft">
         <h1 className="text-xl font-bold">{state === "done" ? "Password reset" : "Set new password"}</h1>
