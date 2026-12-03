@@ -1115,6 +1115,70 @@ export type Database = {
           },
         ]
       }
+      owner_drawings: {
+        Row: {
+          created_at: string
+          currency: string
+          exchange_rate: number
+          id: string
+          items: NonNullable<Json>
+          journal_number: string | null
+          kind: string
+          note: string
+          original_amount: number
+          shift_id: string | null
+          store_id: string
+          taken_by: string
+          value_usd: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          currency?: string
+          exchange_rate?: number
+          id?: string
+          items?: NonNullable<Json>
+          journal_number?: string | null
+          kind: string
+          note?: string
+          original_amount?: number
+          shift_id?: string | null
+          store_id?: string
+          taken_by: string
+          value_usd: number
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          exchange_rate?: number
+          id?: string
+          items?: NonNullable<Json>
+          journal_number?: string | null
+          kind?: string
+          note?: string
+          original_amount?: number
+          shift_id?: string | null
+          store_id?: string
+          taken_by?: string
+          value_usd?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_drawings_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "cashier_shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "owner_drawings_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_types: {
         Row: {
           active: boolean
@@ -3438,6 +3502,16 @@ export type Database = {
       record_count: {
         Args: { p_product: string; p_qty: number; p_stocktake: string }
         Returns: undefined
+      }
+      record_drawing: {
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_items: Json
+          p_kind: string
+          p_note: string
+        }
+        Returns: string
       }
       record_offline_cash_movement: {
         Args: {

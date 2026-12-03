@@ -20,6 +20,7 @@ import { deviceSession } from "@/lib/offline-session";
 import { internetAvailable } from "@/lib/connectivity";
 import { enqueueCashMovement, mergeCashMovements, movementsMissingFrom, readCashMovements } from "@/lib/offline-cash";
 import { CashUpDialog } from "@/components/CashUp";
+import { DrawingDialog } from "@/components/DrawingDialog";
 import type { CashCounts } from "@/lib/cash-up";
 
 export type ShiftSummary = {
@@ -166,6 +167,9 @@ export function OpenShiftGate() {
 export function ShiftBar({ shift, canReadX }: { shift: { id: string; shift_number: string; opened_at: string }; canReadX: boolean }) {
   const qc = useQueryClient();
   const [moveOpen, setMoveOpen] = useState(false);
+  const [drawOpen, setDrawOpen] = useState(false);
+  const { data: me } = useStaff();
+  const isOwner = !!me?.roles.some((r) => r === "owner" || r === "admin");
   const [cashOpen, setCashOpen] = useState(false);
   const [resumeCashUp, setResumeCashUp] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
@@ -193,10 +197,12 @@ export function ShiftBar({ shift, canReadX }: { shift: { id: string; shift_numbe
       <span className="text-muted-foreground">opened {new Date(shift.opened_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
       <div className="ml-auto flex flex-wrap gap-1">
         <Button size="sm" variant="outline" onClick={() => { setResumeCashUp(false); setMoveOpen(true); }}>Cash drop / payout</Button>
+        {isOwner && <Button size="sm" variant="outline" onClick={() => setDrawOpen(true)}>Owner drawing</Button>}
         <Button size="sm" variant="outline" onClick={() => setCashOpen(true)}><Calculator className="h-4 w-4" />Cash-up</Button>
         {canReadX && <Button size="sm" variant="outline" onClick={xReport}>X-report</Button>}
         <Button size="sm" onClick={() => { setCloseCounts(null); setCloseOpen(true); }}><LockKeyhole className="h-4 w-4" />Close shift</Button>
       </div>
+      {drawOpen && <DrawingDialog onClose={() => setDrawOpen(false)} />}
       {moveOpen && <MovementDialog shiftId={shift.id} onClose={closeMovement} />}
       {cashOpen && <CashUpDialog shiftId={shift.id} loadSummary={fetchShiftSummary} onClose={() => setCashOpen(false)} onRecordMovement={() => { setResumeCashUp(true); setCashOpen(false); setMoveOpen(true); }} onCloseShift={(counts) => { setCloseCounts(counts); setCashOpen(false); setCloseOpen(true); }} />}
       {closeOpen && <CloseDialog shiftId={shift.id} initialCounts={closeCounts ?? undefined} onClose={() => { setCloseOpen(false); setCloseCounts(null); qc.invalidateQueries({ queryKey: ["open-shift"] }); }} onClosed={(s) => { setCloseOpen(false); setCloseCounts(null); setReport({ title: "Z-report (shift closed)", s }); }} />}

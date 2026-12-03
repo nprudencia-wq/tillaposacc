@@ -54,6 +54,7 @@ const navGroups = [
   { title: "Accounting", icon: BookOpen, items: [
     { to: "/accounting", label: "Accounting" },
     { to: "/expenses", label: "Expenses" },
+    { to: "/drawings", label: "Owner drawings" },
   ] },
   { title: "Settings", icon: Settings, items: [
     { to: "/store", label: "Store profile" },
@@ -65,7 +66,7 @@ const navGroups = [
 ] as const;
 const inGroup = (path: string, to: string) => path === to || path.startsWith(to + "/");
 
-const MODULE_PERM: Record<string, Permission> = {"/dashboard": "module_dashboard", "/manage": "module_inventory", "/inventory": "module_inventory", "/stock": "module_stock", "/suppliers": "module_suppliers", "/goods-received": "module_suppliers", "/sales": "module_sales", "/documents": "module_documents", "/customers": "module_customers", "/staff": "module_staff", "/payroll": "module_staff", "/shifts": "module_shifts", "/settlement": "module_shifts", "/settlement-history": "module_shifts", "/multi-till": "module_shifts", "/expenses": "module_expenses", "/accounting": "module_accounting", "/reports": "view_reports", "/payment-types": "module_settings", "/currencies": "module_settings", "/store": "module_settings", "/billing": "module_settings"};
+const MODULE_PERM: Record<string, Permission> = {"/dashboard": "module_dashboard", "/manage": "module_inventory", "/inventory": "module_inventory", "/stock": "module_stock", "/suppliers": "module_suppliers", "/goods-received": "module_suppliers", "/sales": "module_sales", "/documents": "module_documents", "/customers": "module_customers", "/staff": "module_staff", "/payroll": "module_staff", "/shifts": "module_shifts", "/settlement": "module_shifts", "/settlement-history": "module_shifts", "/multi-till": "module_shifts", "/expenses": "module_expenses", "/drawings": "module_accounting", "/accounting": "module_accounting", "/reports": "view_reports", "/payment-types": "module_settings", "/currencies": "module_settings", "/store": "module_settings", "/billing": "module_settings"};
 function moduleFor(path: string) { const k = Object.keys(MODULE_PERM).find((p) => path === p || path.startsWith(p + "/")); return k ? MODULE_PERM[k] : undefined; }
 
 function AppLayout() {

@@ -21,6 +21,7 @@ import { Route as AuthenticatedCurrenciesRouteImport } from './routes/_authentic
 import { Route as AuthenticatedCustomersRouteImport } from './routes/_authenticated/customers'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authenticated/documents'
+import { Route as AuthenticatedDrawingsRouteImport } from './routes/_authenticated/drawings'
 import { Route as AuthenticatedExpensesRouteImport } from './routes/_authenticated/expenses'
 import { Route as AuthenticatedGoodsReceivedRouteImport } from './routes/_authenticated/goods-received'
 import { Route as AuthenticatedInventoryRouteImport } from './routes/_authenticated/inventory'
@@ -97,6 +98,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const AuthenticatedDocumentsRoute = AuthenticatedDocumentsRouteImport.update({
   id: '/documents',
   path: '/documents',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDrawingsRoute = AuthenticatedDrawingsRouteImport.update({
+  id: '/drawings',
+  path: '/drawings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedExpensesRoute = AuthenticatedExpensesRouteImport.update({
@@ -205,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/customers': typeof AuthenticatedCustomersRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
+  '/drawings': typeof AuthenticatedDrawingsRoute
   '/expenses': typeof AuthenticatedExpensesRoute
   '/goods-received': typeof AuthenticatedGoodsReceivedRoute
   '/inventory': typeof AuthenticatedInventoryRoute
@@ -236,6 +243,7 @@ export interface FileRoutesByTo {
   '/customers': typeof AuthenticatedCustomersRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
+  '/drawings': typeof AuthenticatedDrawingsRoute
   '/expenses': typeof AuthenticatedExpensesRoute
   '/goods-received': typeof AuthenticatedGoodsReceivedRoute
   '/inventory': typeof AuthenticatedInventoryRoute
@@ -269,6 +277,7 @@ export interface FileRoutesById {
   '/_authenticated/customers': typeof AuthenticatedCustomersRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
+  '/_authenticated/drawings': typeof AuthenticatedDrawingsRoute
   '/_authenticated/expenses': typeof AuthenticatedExpensesRoute
   '/_authenticated/goods-received': typeof AuthenticatedGoodsReceivedRoute
   '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
@@ -302,6 +311,7 @@ export interface FileRouteTypes {
     | '/customers'
     | '/dashboard'
     | '/documents'
+    | '/drawings'
     | '/expenses'
     | '/goods-received'
     | '/inventory'
@@ -333,6 +343,7 @@ export interface FileRouteTypes {
     | '/customers'
     | '/dashboard'
     | '/documents'
+    | '/drawings'
     | '/expenses'
     | '/goods-received'
     | '/inventory'
@@ -365,6 +376,7 @@ export interface FileRouteTypes {
     | '/_authenticated/customers'
     | '/_authenticated/dashboard'
     | '/_authenticated/documents'
+    | '/_authenticated/drawings'
     | '/_authenticated/expenses'
     | '/_authenticated/goods-received'
     | '/_authenticated/inventory'
@@ -478,6 +490,13 @@ declare module '@tanstack/react-router' {
       path: '/documents'
       fullPath: '/documents'
       preLoaderRoute: typeof AuthenticatedDocumentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/drawings': {
+      id: '/_authenticated/drawings'
+      path: '/drawings'
+      fullPath: '/drawings'
+      preLoaderRoute: typeof AuthenticatedDrawingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/expenses': {
@@ -616,6 +635,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCustomersRoute: typeof AuthenticatedCustomersRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDocumentsRoute: typeof AuthenticatedDocumentsRoute
+  AuthenticatedDrawingsRoute: typeof AuthenticatedDrawingsRoute
   AuthenticatedExpensesRoute: typeof AuthenticatedExpensesRoute
   AuthenticatedGoodsReceivedRoute: typeof AuthenticatedGoodsReceivedRoute
   AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
@@ -643,6 +663,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCustomersRoute: AuthenticatedCustomersRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDocumentsRoute: AuthenticatedDocumentsRoute,
+  AuthenticatedDrawingsRoute: AuthenticatedDrawingsRoute,
   AuthenticatedExpensesRoute: AuthenticatedExpensesRoute,
   AuthenticatedGoodsReceivedRoute: AuthenticatedGoodsReceivedRoute,
   AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
