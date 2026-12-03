@@ -1,0 +1,1 @@
+- Stores bin cards derive main-store receipts/issues/balances from stock_movements, excluding secondary-branch entries; location metadata never changes stock or accounting. Why: one audit ledger avoids duplicate stock and invented balances.

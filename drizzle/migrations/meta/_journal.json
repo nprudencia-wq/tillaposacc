@@ -736,6 +736,20 @@
       "when": 1796312409208,
       "tag": "0104_release_register_after_shift",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796314444444,
+      "tag": "0105_stores_product_bin_locations",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796314640189,
+      "tag": "0106_protect_bin_location_writes",
+      "breakpoints": true
     }
   ]
 }

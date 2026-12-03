@@ -1,6 +1,6 @@
 // Shared records only: never subscribe to PIN hashes, credentials or number reservations.
 export const SHOP_UPDATE_TABLES = [
-  "products", "categories", "stock_movements", "branches", "branch_stock", "stock_transfers", "stocktakes", "stocktake_items", "price_history",
+  "products", "product_bin_locations", "categories", "stock_movements", "branches", "branch_stock", "stock_transfers", "stocktakes", "stocktake_items", "price_history",
   "sales", "sale_items", "sale_payments", "refunds", "sales_documents", "invoice_payment_allocations",
   "customers", "customer_payments", "customer_adjustments",
   "suppliers", "grns", "grn_items", "grn_drafts", "supplier_payments", "supplier_returns",

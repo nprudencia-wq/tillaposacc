@@ -138,4 +138,9 @@
   #receipt-print, #receipt-print * { visibility: visible; }
   #receipt-print { position: absolute; left: 0; top: 0; width: 80mm; max-width: none; color: #000; background: #fff; }
   #receipt-print[data-paper="58mm"] { width: 48mm; }
+  #bin-card-print, #bin-card-print * { visibility: visible; }
+  #bin-card-print { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; padding: 8mm; color: var(--foreground); background: var(--card); }
+  #bin-card-print .overflow-x-auto { overflow: visible; }
+  #bin-card-print table { width: 100%; }
+  #bin-card-print tr { break-inside: avoid; }
 }

@@ -1382,6 +1382,46 @@ export type Database = {
           },
         ]
       }
+      product_bin_locations: {
+        Row: {
+          location: string
+          product_id: string
+          store_id: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          location?: string
+          product_id: string
+          store_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          location?: string
+          product_id?: string
+          store_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_bin_locations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_bin_locations_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           active: boolean
@@ -3683,6 +3723,10 @@ export type Database = {
           p_reason: string
           p_stock: number
         }
+        Returns: string
+      }
+      save_product_bin_location: {
+        Args: { p_location: string; p_product: string }
         Returns: string
       }
       save_sales_document: {
