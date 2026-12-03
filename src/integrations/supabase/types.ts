@@ -1227,10 +1227,44 @@ export type Database = {
           },
         ]
       }
+      payroll_allowance_types: {
+        Row: {
+          active: boolean
+          default_amount: number
+          id: string
+          name: string
+          store_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          default_amount?: number
+          id?: string
+          name: string
+          store_id?: string
+        }
+        Update: {
+          active?: boolean
+          default_amount?: number
+          id?: string
+          name?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payroll_allowance_types_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payroll_lines: {
         Row: {
           advances: number
           aids_levy: number
+          allowance_items: NonNullable<Json>
           allowances: number
           basic: number
           bonus: number
@@ -1249,6 +1283,7 @@ export type Database = {
         Insert: {
           advances?: number
           aids_levy?: number
+          allowance_items?: NonNullable<Json>
           allowances?: number
           basic?: number
           bonus?: number
@@ -1266,6 +1301,7 @@ export type Database = {
         Update: {
           advances?: number
           aids_levy?: number
+          allowance_items?: NonNullable<Json>
           allowances?: number
           basic?: number
           bonus?: number
@@ -2215,6 +2251,7 @@ export type Database = {
       }
       staff_pay_profiles: {
         Row: {
+          allowance_items: NonNullable<Json>
           allowances: number
           basic_salary: number
           nssa_exempt: boolean
@@ -2225,6 +2262,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allowance_items?: NonNullable<Json>
           allowances?: number
           basic_salary?: number
           nssa_exempt?: boolean
@@ -2234,6 +2272,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          allowance_items?: NonNullable<Json>
           allowances?: number
           basic_salary?: number
           nssa_exempt?: boolean

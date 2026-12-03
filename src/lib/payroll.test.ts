@@ -1,7 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { calcPay, paye, selectedAllowance } from "./payroll";
+import { allocatedAllowances, allowanceItems, allowanceTotal, calcPay, paye, selectedAllowance } from "./payroll";
 
 describe("Zimbabwe payroll", () => {
+  it("allocates only the allowances selected for that worker", () => {
+    const items = allocatedAllowances([
+      { id: "transport", name: "Transport", applicable: true, amount: "40" },
+      { id: "housing", name: "Housing", applicable: true, amount: "60" },
+      { id: "food", name: "Food", applicable: false, amount: "25" },
+    ]);
+    expect(items.map((item) => item.id)).toEqual(["transport", "housing"]);
+    expect(allowanceTotal(items)).toBe(100);
+    expect(calcPay({ basic: 500, allowances: allowanceTotal(items) }).gross).toBe(600);
+  });
+  it("keeps allocations independent between workers", () => {
+    const first = allocatedAllowances([{ id: "transport", name: "Transport", applicable: true, amount: "40" }]);
+    const second = allocatedAllowances([{ id: "transport", name: "Transport", applicable: false, amount: "40" }]);
+    expect(allowanceTotal(first)).toBe(40);
+    expect(allowanceTotal(second)).toBe(0);
+  });
+  it("preserves an existing lump sum until allocated individually", () => {
+    expect(allowanceItems([], 75)).toEqual([{ id: "legacy", name: "General allowance", amount: 75 }]);
+  });
+  it("rejects duplicate and negative allocations", () => {
+    const item = { id: "transport", name: "Transport", applicable: true, amount: "40" };
+    expect(() => allocatedAllowances([item, item])).toThrow("only be allocated once");
+    expect(() => allocatedAllowances([{ ...item, amount: "-1" }])).toThrow("valid allowance amount");
+  });
   it("charges no PAYE on the first $100", () => { expect(paye(100)).toBe(0); });
   it("uses the 20% band up to $300", () => { expect(paye(300)).toBe(40); });
   it("uses the 40% band above $3,000", () => { expect(paye(4000)).toBe(1265); });

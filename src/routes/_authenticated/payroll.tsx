@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { calcPay, selectedAllowance } from "@/lib/payroll";
+import { calcPay, allowanceItems, allowanceTotal, type AllowanceItem } from "@/lib/payroll";
+import { AllowanceCatalogue, WorkerAllowancePicker } from "@/components/PayrollAllowances";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
   head: () => ({ meta: [{ title: "Payroll — Tilla POS" }, { name: "description", content: "Monthly salaries with Zimbabwe PAYE, AIDS levy and NSSA, plus printable payslips." }, { property: "og:title", content: "Payroll — Tilla POS" }, { property: "og:description", content: "Monthly salaries with Zimbabwe PAYE, AIDS levy and NSSA, plus printable payslips." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/payroll")({
 
 const usd = (n: number) => `US$${Number(n).toFixed(2)}`;
 const thisMonth = () => new Date().toISOString().slice(0, 7);
-type Line = { id?: string; user_id: string; name: string; basic: number; allowances: number; bonus: number; gross: number; nssa_employee: number; nssa_employer: number; paye: number; aids_levy: number; advances: number; net: number };
+type Line = { id?: string; user_id: string; name: string; basic: number; allowances: number; allowance_items?: unknown; bonus: number; gross: number; nssa_employee: number; nssa_employer: number; paye: number; aids_levy: number; advances: number; net: number };
 
 function useStaffPay() {
   return useQuery({ queryKey: ["payroll-staff"], queryFn: async () => {
@@ -40,9 +41,10 @@ function PayrollPage() {
       <h1 className="text-2xl font-bold">Payroll</h1>
       <p className="text-muted-foreground">Fixed monthly salaries with PAYE, 3% AIDS levy and 4.5% NSSA worked out for you.</p>
       <Tabs defaultValue="run" className="mt-6">
-        <TabsList><TabsTrigger value="run">Pay runs</TabsTrigger><TabsTrigger value="salaries">Salaries</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="run">Pay runs</TabsTrigger><TabsTrigger value="salaries">Salaries</TabsTrigger><TabsTrigger value="allowances">Allowances</TabsTrigger></TabsList>
         <TabsContent value="run"><PayRuns /></TabsContent>
         <TabsContent value="salaries"><Salaries /></TabsContent>
+        <TabsContent value="allowances"><AllowanceCatalogue /></TabsContent>
       </Tabs>
     </div>
   );
@@ -52,14 +54,14 @@ function Salaries() {
   const { data: me } = useStaff();
   const { data: staff = [] } = useStaffPay();
   const qc = useQueryClient();
-  const [edit, setEdit] = useState<Record<string, { basic: string; allowances: string; allowanceApplicable: boolean; nssa: boolean; paye: boolean }>>({});
+  const [edit, setEdit] = useState<Record<string, { basic: string; items: AllowanceItem[]; nssa: boolean; paye: boolean }>>({});
+  const [saving, setSaving] = useState<string | null>(null);
   async function save(id: string) {
     const e = edit[id]; if (!e) return;
     if (!me?.storeId) { toast.error("Wait for your shop to load"); return; }
-    let allowances: number;
-    try { allowances = selectedAllowance(e.allowanceApplicable, e.allowances); }
-    catch (error) { toast.error((error as Error).message); return; }
-    const { error } = await supabase.from("staff_pay_profiles").upsert({ store_id: me.storeId, user_id: id, basic_salary: Number(e.basic) || 0, allowances, nssa_exempt: !e.nssa, paye_exempt: !e.paye, updated_at: new Date().toISOString() }, { onConflict: "store_id,user_id" });
+    setSaving(id);
+    const { error } = await supabase.from("staff_pay_profiles").upsert({ store_id: me.storeId, user_id: id, basic_salary: Number(e.basic) || 0, allowances: allowanceTotal(e.items), allowance_items: e.items, nssa_exempt: !e.nssa, paye_exempt: !e.paye, updated_at: new Date().toISOString() }, { onConflict: "store_id,user_id" });
+    setSaving(null);
     if (error) { toast.error(error.message); return; }
     toast.success("Salary saved"); setEdit(({ [id]: _, ...rest }) => rest); qc.invalidateQueries({ queryKey: ["payroll-staff"] });
   }
@@ -69,23 +71,19 @@ function Salaries() {
         <TableHeader><TableRow><TableHead>Staff</TableHead><TableHead>Basic salary (US$)</TableHead><TableHead>Allowances (US$)</TableHead><TableHead>NSSA</TableHead><TableHead>PAYE</TableHead><TableHead /></TableRow></TableHeader>
         <TableBody>
           {staff.map((s) => {
-            const e = edit[s.id] ?? { basic: String(s.pay?.basic_salary ?? 0), allowances: String(s.pay?.allowances ?? 0), allowanceApplicable: Number(s.pay?.allowances ?? 0) > 0, nssa: !s.pay?.nssa_exempt, paye: !s.pay?.paye_exempt };
+            const e = edit[s.id] ?? { basic: String(s.pay?.basic_salary ?? 0), items: allowanceItems(s.pay?.allowance_items, Number(s.pay?.allowances ?? 0)), nssa: !s.pay?.nssa_exempt, paye: !s.pay?.paye_exempt };
             const set = (p: Partial<typeof e>) => setEdit({ ...edit, [s.id]: { ...e, ...p } });
             return (
               <TableRow key={s.id}>
                 <TableCell className="font-medium">{s.name}</TableCell>
                 <TableCell><Input aria-label={`Basic salary for ${s.name}`} type="number" min="0" step="0.01" value={e.basic} onChange={(x) => set({ basic: x.target.value })} className="w-32" /></TableCell>
                 <TableCell>
-                  <div className="flex min-w-48 items-center gap-3">
-                    <Switch aria-label={`Allowances apply to ${s.name}`} checked={e.allowanceApplicable} onCheckedChange={(v) => set({ allowanceApplicable: v })} />
-                    {e.allowanceApplicable
-                      ? <Input aria-label={`Allowances for ${s.name}`} type="number" min="0" step="0.01" value={e.allowances} onChange={(x) => set({ allowances: x.target.value })} className="w-32" />
-                      : <span className="text-sm text-muted-foreground">Not applicable</span>}
-                  </div>
+                  <WorkerAllowancePicker name={s.name} items={e.items} onChange={(items) => set({ items })} />
+                  {e.items.length > 0 && <div className="mt-1 max-w-56 text-xs text-muted-foreground">{e.items.map((item) => `${item.name}: ${usd(item.amount)}`).join(" · ")}</div>}
                 </TableCell>
                 <TableCell><Switch aria-label={`Deduct NSSA for ${s.name}`} checked={e.nssa} onCheckedChange={(v) => set({ nssa: v })} /></TableCell>
                 <TableCell><Switch aria-label={`Deduct PAYE for ${s.name}`} checked={e.paye} onCheckedChange={(v) => set({ paye: v })} /></TableCell>
-                <TableCell><Button size="sm" disabled={!edit[s.id]} onClick={() => save(s.id)}>Save</Button></TableCell>
+                <TableCell><Button size="sm" disabled={!edit[s.id] || saving !== null} onClick={() => save(s.id)}>{saving === s.id ? "Saving…" : "Save"}</Button></TableCell>
               </TableRow>
             );
           })}
@@ -172,7 +170,7 @@ function PayRuns() {
                 <TableRow key={l.id}>
                   <TableCell className="font-medium">{l.name}</TableCell>
                   <TableCell className="tabular">{usd(l.basic)}</TableCell>
-                  <TableCell className="tabular">{usd(l.allowances)}</TableCell>
+                  <TableCell className="tabular">{usd(l.allowances)}<div className="max-w-48 text-xs text-muted-foreground">{allowanceItems(l.allowance_items, l.allowances).map((item) => `${item.name}: ${usd(item.amount)}`).join(" · ")}</div></TableCell>
                   <TableCell>{draft ? <Input aria-label={`Bonus for ${l.name}`} type="number" min="0" defaultValue={l.bonus} className="w-24" onBlur={(e) => Number(e.target.value) !== Number(l.bonus) && updateLine(l, { bonus: Number(e.target.value) || 0 })} /> : usd(l.bonus)}</TableCell>
                   <TableCell className="tabular">{usd(l.gross)}</TableCell>
                   <TableCell className="tabular">{usd(l.nssa_employee)}</TableCell>
@@ -199,7 +197,7 @@ function printSlip(l: Line, month: string, shop: string) {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
   w.document.write(`<html><head><title>Payslip</title><style>body{font-family:monospace;width:72mm;margin:4mm}table{width:100%}h3,p{text-align:center;margin:2px}</style></head><body>
   <h3>${esc(shop)}</h3><p>PAYSLIP ${month}</p><p>${esc(l.name)}</p><hr/><table>
-  ${row("Basic salary", l.basic)}${row("Allowances", l.allowances)}${row("Bonus", l.bonus)}${row("Gross pay", l.gross)}</table><hr/><table>
+  ${row("Basic salary", l.basic)}${allowanceItems(l.allowance_items, l.allowances).map((item) => row(esc(item.name), item.amount)).join("")}${row("Total allowances", l.allowances)}${row("Bonus", l.bonus)}${row("Gross pay", l.gross)}</table><hr/><table>
   ${row("NSSA (4.5%)", l.nssa_employee)}${row("PAYE", l.paye)}${row("AIDS levy (3%)", l.aids_levy)}${row("Advances", l.advances)}</table><hr/><table>
   <tr><td><b>NET PAY</b></td><td style="text-align:right"><b>${usd(l.net)}</b></td></tr></table></body></html>`);
   w.document.close(); w.focus(); w.print();

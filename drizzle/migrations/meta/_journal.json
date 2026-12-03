@@ -757,6 +757,13 @@
       "when": 1796315184997,
       "tag": "0107_automate_stores_stock_accounting",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796316180775,
+      "tag": "0108_itemised_payroll_allowances",
+      "breakpoints": true
     }
   ]
 }

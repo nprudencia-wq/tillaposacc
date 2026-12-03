@@ -23,6 +23,23 @@ export function selectedAllowance(applicable: boolean, amount: string): number {
   return r2(value);
 }
 
+export type AllowanceItem = { id: string; name: string; amount: number };
+export function allowanceItems(value: unknown, legacyTotal = 0): AllowanceItem[] {
+  if (Array.isArray(value) && value.length) return value.flatMap((item) => {
+    if (!item || typeof item !== "object" || typeof item.id !== "string" || typeof item.name !== "string" || typeof item.amount !== "number") return [];
+    return [{ id: item.id, name: item.name, amount: item.amount }];
+  });
+  return legacyTotal > 0 ? [{ id: "legacy", name: "General allowance", amount: legacyTotal }] : [];
+}
+export function allocatedAllowances(items: { id: string; name: string; applicable: boolean; amount: string }[]): AllowanceItem[] {
+  const selected = items.filter((item) => item.applicable);
+  if (new Set(selected.map((item) => item.id)).size !== selected.length) throw new Error("An allowance can only be allocated once.");
+  return selected.map((item) => ({ id: item.id, name: item.name, amount: selectedAllowance(true, item.amount) }));
+}
+export function allowanceTotal(items: AllowanceItem[]): number {
+  return r2(items.reduce((sum, item) => sum + item.amount, 0));
+}
+
 export type PayInput = { basic: number; allowances: number; bonus?: number; advances?: number; nssaExempt?: boolean; payeExempt?: boolean };
 export function calcPay(p: PayInput) {
   const gross = r2(p.basic + p.allowances + (p.bonus ?? 0));
