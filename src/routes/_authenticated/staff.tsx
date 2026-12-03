@@ -20,6 +20,7 @@ import { createStaffAccount, resetStaffPassword } from "@/lib/staff.functions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ActivityTab, AttendanceTab, PerformanceTab, PinDialog } from "@/components/StaffTabs";
 import type { Database } from "@/integrations/supabase/types";
+import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 
 type Role = Database["public"]["Enums"]["app_role"];
 const SENIOR = ["admin", "owner", "manager"];
@@ -38,6 +39,7 @@ function StaffPage() {
   const [resetFor, setResetFor] = useState<Row | null>(null);
   const [accessFor, setAccessFor] = useState<Row | null>(null);
   const [pinFor, setPinFor] = useState<Row | null>(null);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   const { data } = useQuery({
     queryKey: ["staff-list"],
@@ -83,7 +85,10 @@ function StaffPage() {
           <h1 className="text-3xl font-bold">Staff & access</h1>
           <p className="text-muted-foreground">Staff sign in with a username and password. Create logins here, or staff can sign up themselves and start as Cashiers.</p>
         </div>
-        {me?.canManageStaff && <Button onClick={() => setAdding(true)}><UserPlus className="h-4 w-4" />Add staff</Button>}
+        <div className="flex flex-wrap gap-2">
+          {me && <Button variant="outline" onClick={() => setChangingPassword(true)}><KeyRound className="h-4 w-4" />Change my password</Button>}
+          {me?.canManageStaff && <Button onClick={() => setAdding(true)}><UserPlus className="h-4 w-4" />Add staff</Button>}
+        </div>
       </div>
       <Tabs defaultValue="staff" className="mt-6">
         <TabsList className="flex-wrap">
@@ -128,6 +133,7 @@ function StaffPage() {
                     <Button size="sm" variant="ghost" onClick={() => setResetFor(s)}><KeyRound className="h-4 w-4" />Password</Button>
                   </>}
                   {(canEdit(s) || s.id === me?.id) && <Button size="sm" variant="ghost" onClick={() => setPinFor(s)}><Hash className="h-4 w-4" />PIN</Button>}
+                  {s.id === me?.id && <Button size="sm" variant="ghost" onClick={() => setChangingPassword(true)}><KeyRound className="h-4 w-4" />Password</Button>}
                 </TableCell>
               </TableRow>
             ))}
@@ -139,6 +145,7 @@ function StaffPage() {
       {!me?.canManageStaff && <p className="mt-3 text-sm text-muted-foreground">Only an Owner, Administrator or Manager can manage staff.</p>}
 
       {adding && <AddStaffDialog roles={roleChoices} onClose={() => setAdding(false)} onDone={refresh} />}
+      {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
       {resetFor && <ResetDialog row={resetFor} onClose={() => setResetFor(null)} />}
       {pinFor && <PinDialog userId={pinFor.id} name={pinFor.full_name} onClose={() => setPinFor(null)} />}
       {accessFor && <AccessDialog row={(data ?? []).find((r) => r.id === accessFor.id) ?? accessFor} onClose={() => setAccessFor(null)} onDone={refresh} />}

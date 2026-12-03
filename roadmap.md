@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Password recovery: sign-in reset requests, public verified-recovery screen and own-password changes in Staff & access; 13 focused tests and desktop/mobile invalid-link checks pass. Signed-in owner controls verified without changing credentials. Actual emailed-link/password reset remains unverified; not published.
 - [x] Separate Till/POS and Back Office entrances, login destinations and lock/switch controls; signed-in owner navigation, lock-to-PIN and desktop/mobile checked without changing shop records. Eleven focused tests pass; fresh credential/PIN entry and publishing not performed.
 - [ ] Current monitoring fixes: confirm online checkout before receipt, preserve rejected queues without blocking unrelated uploads, and repair salary/pay-line membership checks.
 - [ ] Current monitoring register lock: prepare safe migration/replacement plan preserving unsent sales from old devices before changing register ownership.

@@ -19,6 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getShopLabel } from "@/lib/till-pairing";
 import { getDeviceName } from "@/lib/device-name";
 import { workspaceDestination } from "@/lib/workspace";
+import { PasswordRecoveryDialog } from "@/components/PasswordRecoveryDialog";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -39,6 +40,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
   const [mode, setMode] = useState<"in" | "pin">(tillOnly ? "pin" : "in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [forgotPassword, setForgotPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState("");
   const [activation, setActivation] = useState<Session | null>(null);
@@ -237,6 +239,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
               <h1 className="text-xl font-bold">Back Office sign in</h1>
               <div className="space-y-1.5"><Label htmlFor="username">Email or username</Label><Input id="username" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
               <div className="space-y-1.5"><Label htmlFor="password">Password</Label><Input id="password" autoComplete="current-password" type="password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
+              <Button type="button" variant="link" className="h-auto px-0" onClick={() => setForgotPassword(true)}>Forgot password?</Button>
               <Button type="submit" className="w-full" size="lg" disabled={busy}>Sign in</Button>
               <Button type="button" variant="outline" className="w-full" onClick={google}>Continue with Google</Button>
               <Button asChild variant="ghost" className="w-full"><Link to="/till">Till sign in</Link></Button>
@@ -245,6 +248,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
         </div>
         {tillOnly && <Button asChild variant="ghost" className="mt-4"><Link to="/auth">Back Office sign in</Link></Button>}
       </main>
+      {forgotPassword && <PasswordRecoveryDialog email={email} onClose={() => setForgotPassword(false)} />}
     </div>
   );
 }

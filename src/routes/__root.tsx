@@ -140,6 +140,14 @@ function RootComponent() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) {
+        sessionStorage.setItem("tilla-password-recovery", session.user.id);
+        window.dispatchEvent(new Event("tilla-password-recovery"));
+        if (window.location.pathname !== "/reset-password") void router.navigate({ to: "/reset-password", replace: true });
+        return;
+      }
+      if (window.location.pathname === "/reset-password" && event !== "SIGNED_OUT") return;
+      if (event === "SIGNED_OUT") sessionStorage.removeItem("tilla-password-recovery");
       if ((event === "TOKEN_REFRESHED" || event === "SIGNED_IN") && session) {
         rememberDeviceSession(session);
         void refreshSavedSession(session.user.id, session).catch(() => {});
