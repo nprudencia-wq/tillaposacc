@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcPay, paye } from "./payroll";
+import { calcPay, paye, selectedAllowance } from "./payroll";
 
 describe("Zimbabwe payroll", () => {
   it("charges no PAYE on the first $100", () => { expect(paye(100)).toBe(0); });
@@ -14,4 +14,19 @@ describe("Zimbabwe payroll", () => {
   });
   it("caps NSSA at the insurable ceiling", () => { expect(calcPay({ basic: 2000, allowances: 0 }).nssa_employee).toBe(31.5); });
   it("takes advances off net pay", () => { expect(calcPay({ basic: 100, allowances: 0, advances: 20, nssaExempt: true }).net).toBe(80); });
+  it("excludes an allowance when it does not apply to the worker", () => {
+    const allowances = selectedAllowance(false, "50");
+    expect(allowances).toBe(0);
+    expect(calcPay({ basic: 500, allowances }).gross).toBe(500);
+  });
+  it("includes the picked allowance in the worker's pay", () => {
+    const allowances = selectedAllowance(true, "50");
+    expect(allowances).toBe(50);
+    expect(calcPay({ basic: 500, allowances }).gross).toBe(550);
+  });
+  it("rejects invalid selected allowance amounts before saving", () => {
+    for (const amount of ["-1", "invalid", "Infinity"]) {
+      expect(() => selectedAllowance(true, amount)).toThrow("Enter a valid allowance amount");
+    }
+  });
 });

@@ -10,8 +10,17 @@ const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export function paye(taxable: number) {
   if (taxable <= 0) return 0;
-  const band = PAYE_BANDS.find(([limit]) => taxable <= limit) ?? PAYE_BANDS[PAYE_BANDS.length - 1]!;
+  const band = PAYE_BANDS.find(([limit]) => taxable <= limit);
+  if (!band) return 0;
   return r2(Math.max(0, taxable * band[1] - band[2]));
+}
+
+/** An unselected allowance must never contribute to the saved salary or pay run. */
+export function selectedAllowance(applicable: boolean, amount: string): number {
+  if (!applicable) return 0;
+  const value = Number(amount);
+  if (!Number.isFinite(value) || value < 0) throw new Error("Enter a valid allowance amount of zero or more.");
+  return r2(value);
 }
 
 export type PayInput = { basic: number; allowances: number; bonus?: number; advances?: number; nssaExempt?: boolean; payeExempt?: boolean };

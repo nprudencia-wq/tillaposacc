@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { calcPay } from "@/lib/payroll";
+import { calcPay, selectedAllowance } from "@/lib/payroll";
 
 export const Route = createFileRoute("/_authenticated/payroll")({
   head: () => ({ meta: [{ title: "Payroll — Tilla POS" }, { name: "description", content: "Monthly salaries with Zimbabwe PAYE, AIDS levy and NSSA, plus printable payslips." }, { property: "og:title", content: "Payroll — Tilla POS" }, { property: "og:description", content: "Monthly salaries with Zimbabwe PAYE, AIDS levy and NSSA, plus printable payslips." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -52,11 +52,14 @@ function Salaries() {
   const { data: me } = useStaff();
   const { data: staff = [] } = useStaffPay();
   const qc = useQueryClient();
-  const [edit, setEdit] = useState<Record<string, { basic: string; allowances: string; nssa: boolean; paye: boolean }>>({});
+  const [edit, setEdit] = useState<Record<string, { basic: string; allowances: string; allowanceApplicable: boolean; nssa: boolean; paye: boolean }>>({});
   async function save(id: string) {
     const e = edit[id]; if (!e) return;
     if (!me?.storeId) { toast.error("Wait for your shop to load"); return; }
-    const { error } = await supabase.from("staff_pay_profiles").upsert({ store_id: me.storeId, user_id: id, basic_salary: Number(e.basic) || 0, allowances: Number(e.allowances) || 0, nssa_exempt: !e.nssa, paye_exempt: !e.paye, updated_at: new Date().toISOString() }, { onConflict: "store_id,user_id" });
+    let allowances: number;
+    try { allowances = selectedAllowance(e.allowanceApplicable, e.allowances); }
+    catch (error) { toast.error((error as Error).message); return; }
+    const { error } = await supabase.from("staff_pay_profiles").upsert({ store_id: me.storeId, user_id: id, basic_salary: Number(e.basic) || 0, allowances, nssa_exempt: !e.nssa, paye_exempt: !e.paye, updated_at: new Date().toISOString() }, { onConflict: "store_id,user_id" });
     if (error) { toast.error(error.message); return; }
     toast.success("Salary saved"); setEdit(({ [id]: _, ...rest }) => rest); qc.invalidateQueries({ queryKey: ["payroll-staff"] });
   }
@@ -66,13 +69,20 @@ function Salaries() {
         <TableHeader><TableRow><TableHead>Staff</TableHead><TableHead>Basic salary (US$)</TableHead><TableHead>Allowances (US$)</TableHead><TableHead>NSSA</TableHead><TableHead>PAYE</TableHead><TableHead /></TableRow></TableHeader>
         <TableBody>
           {staff.map((s) => {
-            const e = edit[s.id] ?? { basic: String(s.pay?.basic_salary ?? 0), allowances: String(s.pay?.allowances ?? 0), nssa: !s.pay?.nssa_exempt, paye: !s.pay?.paye_exempt };
+            const e = edit[s.id] ?? { basic: String(s.pay?.basic_salary ?? 0), allowances: String(s.pay?.allowances ?? 0), allowanceApplicable: Number(s.pay?.allowances ?? 0) > 0, nssa: !s.pay?.nssa_exempt, paye: !s.pay?.paye_exempt };
             const set = (p: Partial<typeof e>) => setEdit({ ...edit, [s.id]: { ...e, ...p } });
             return (
               <TableRow key={s.id}>
                 <TableCell className="font-medium">{s.name}</TableCell>
                 <TableCell><Input aria-label={`Basic salary for ${s.name}`} type="number" min="0" step="0.01" value={e.basic} onChange={(x) => set({ basic: x.target.value })} className="w-32" /></TableCell>
-                <TableCell><Input aria-label={`Allowances for ${s.name}`} type="number" min="0" step="0.01" value={e.allowances} onChange={(x) => set({ allowances: x.target.value })} className="w-32" /></TableCell>
+                <TableCell>
+                  <div className="flex min-w-48 items-center gap-3">
+                    <Switch aria-label={`Allowances apply to ${s.name}`} checked={e.allowanceApplicable} onCheckedChange={(v) => set({ allowanceApplicable: v })} />
+                    {e.allowanceApplicable
+                      ? <Input aria-label={`Allowances for ${s.name}`} type="number" min="0" step="0.01" value={e.allowances} onChange={(x) => set({ allowances: x.target.value })} className="w-32" />
+                      : <span className="text-sm text-muted-foreground">Not applicable</span>}
+                  </div>
+                </TableCell>
                 <TableCell><Switch aria-label={`Deduct NSSA for ${s.name}`} checked={e.nssa} onCheckedChange={(v) => set({ nssa: v })} /></TableCell>
                 <TableCell><Switch aria-label={`Deduct PAYE for ${s.name}`} checked={e.paye} onCheckedChange={(v) => set({ paye: v })} /></TableCell>
                 <TableCell><Button size="sm" disabled={!edit[s.id]} onClick={() => save(s.id)}>Save</Button></TableCell>
