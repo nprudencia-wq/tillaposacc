@@ -28,7 +28,7 @@ export default defineConfig({
         workbox: {
           clientsClaim: true,
           skipWaiting: true,
-          globPatterns: ["**/*.{js,css,ico,png,svg,woff2,webmanifest}"],
+          globPatterns: ["**/*.{js,css,ico,png,webp,svg,woff2,webmanifest}"],
           navigateFallback: null,
           cleanupOutdatedCaches: true,
           // The build writes browser files under client/, but the site serves them from the root.
@@ -57,7 +57,7 @@ export default defineConfig({
               },
             },
             {
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/[^/]+-[\w-]+\.(?:js|css|woff2|png|svg)$/.test(url.pathname),
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/[^/]+-[\w-]+\.(?:js|css|woff2|png|webp|svg)$/.test(url.pathname),
               handler: "CacheFirst",
               options: { cacheName: "assets", expiration: { maxEntries: 200 } },
             },

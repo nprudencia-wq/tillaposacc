@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowRight, ArrowUpRight, ScanBarcode, LayoutDashboard, WifiOff, RefreshCw, Package, Users, Check, Monitor, Tablet, Smartphone, BookOpen, ReceiptText, Wallet, ShieldCheck, Menu, X, Minus, Plus, ChevronRight, Printer, ChartNoAxesCombined } from "lucide-react";
-import retailCounter from "@/assets/tilla-retail-counter.png";
+import retailCounter from "@/assets/tilla-retail-counter.webp";
 import { subscriptionEstimate } from "@/lib/homepage-pricing";
 
 const description = "Tilla POS connects your retail till and Back Office with offline checkout, stock control, financial accounting and debtor interest. Start a 14-day trial at US$10 per till per month.";
