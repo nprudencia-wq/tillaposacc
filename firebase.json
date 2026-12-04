@@ -1,6 +1,6 @@
 {
   "hosting": {
-    ".output/public": "dist/client",
+    "public": "dist",
     "ignore": [
       "firebase.json",
       "**/.*",
