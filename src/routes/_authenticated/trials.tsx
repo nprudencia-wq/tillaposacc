@@ -81,7 +81,7 @@ function Pending() {
   return (
     <div className="rounded-2xl border bg-card p-4">
       <h2 className="font-semibold">Subscription payments to confirm</h2>
-      <p className="text-sm text-muted-foreground">$10 per till per month. Approving extends that shop from the end of its trial or last paid month.</p>
+      <p className="text-sm text-muted-foreground">$20 per till per month. Approving extends that shop from the end of its trial or last paid month.</p>
       {data.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Nothing waiting.</p>}
       {data.map((p) => (
         <div key={p.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-3 text-sm">

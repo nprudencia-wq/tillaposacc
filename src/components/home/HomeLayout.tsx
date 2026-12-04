@@ -8,7 +8,7 @@ export const homePages = [
   { label: "Features", to: "/features", summary: "Till checkout, stock, staff and connected Back Office." },
   { label: "Accounting & credit", to: "/accounting-credit", summary: "Financial statements, customer accounts and debtor interest." },
   { label: "How it works", to: "/how-it-works", summary: "From creating your shop to opening your first shift." },
-  { label: "Pricing", to: "/pricing", summary: "US$10 per till per month, with a 14-day free trial." },
+  { label: "Pricing", to: "/pricing", summary: "US$20 per till per month, with a 14-day free trial." },
   { label: "Multi-device", to: "/multi-device", summary: "Your shop on computers, tablets and phones." },
   { label: "User manual", to: "/manual", summary: "The complete Tilla POS user and operations guide." },
 ] as const;

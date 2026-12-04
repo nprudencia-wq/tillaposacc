@@ -14,7 +14,7 @@ export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
       { title: "Start your free 14-day trial — Tilla POS" },
-      { name: "description", content: "Open your own Tilla POS till in minutes. 14 days free, then $10 per till per month." },
+      { name: "description", content: "Open your own Tilla POS till in minutes. 14 days free, then $20 per till per month." },
       { property: "og:title", content: "Start your free 14-day trial — Tilla POS" },
       { property: "og:description", content: "Launch a till for your Zimbabwean shop: USD, ZiG and Rand, live stock and receipts." },
       { property: "og:type", content: "website" },
@@ -61,7 +61,7 @@ function SignupPage() {
             <li>✓ Starter products ready to sell: Bread, Milk, Cooking Oil</li>
             <li>✓ USD, ZiG and Rand with change</li>
             <li>✓ Works offline, syncs when internet returns</li>
-            <li>✓ After the trial: $10 per till per month</li>
+            <li>✓ After the trial: $20 per till per month</li>
           </ul>
         </section>
         <form onSubmit={submit} className="space-y-4 rounded-2xl border border-sidebar-border bg-card p-6 text-card-foreground">

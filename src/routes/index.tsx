@@ -4,7 +4,7 @@ import { ArrowRight, ScanBarcode, LayoutDashboard, WifiOff, Package, Users, Chec
 import retailCounter from "@/assets/tilla-retail-counter.webp";
 import { HomeLayout, homePages } from "@/components/home/HomeLayout";
 
-const description = "Tilla POS connects your retail till and Back Office with offline checkout, stock control, financial accounting and debtor interest. Start a 14-day trial at US$10 per till per month.";
+const description = "Tilla POS connects your retail till and Back Office with offline checkout, stock control, financial accounting and debtor interest. Start a 14-day trial at US$20 per till per month.";
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
     { title: "Tilla POS — Retail, Accounting & Debtor Control" },

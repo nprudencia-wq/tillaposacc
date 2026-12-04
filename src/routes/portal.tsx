@@ -45,7 +45,7 @@ function PortalPage() {
 
 function Gateway() {
   const cards = [
-    { icon: Store, t: "Start a new shop", d: "14 days free, then $10 per till per month.", to: "/signup" as const, cta: "Start free trial" },
+    { icon: Store, t: "Start a new shop", d: "14 days free, then $20 per till per month.", to: "/signup" as const, cta: "Start free trial" },
     { icon: KeyRound, t: "Owner sign in", d: "Manage stock, staff, tills and billing.", to: "/auth" as const, cta: "Sign in" },
     { icon: ScanBarcode, t: "Cashier till", d: "PIN sign-in on the counter device.", to: "/till" as const, cta: "Open till" },
   ];
@@ -120,7 +120,7 @@ function OwnerHub() {
               );
             })}
           </div>
-          <p className="mt-3 text-sm opacity-75">Need another till? Add it on the <Link to="/billing" className="underline">Billing</Link> page ($10 per till per month).</p>
+          <p className="mt-3 text-sm opacity-75">Need another till? Add it on the <Link to="/billing" className="underline">Billing</Link> page ($20 per till per month).</p>
         </section>
       ) : null}
     </div>

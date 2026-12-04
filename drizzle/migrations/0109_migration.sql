@@ -1,0 +1,1 @@
+alter table public.settings alter column plan_price_usd set default 20;

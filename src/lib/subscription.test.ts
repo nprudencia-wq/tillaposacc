@@ -5,8 +5,8 @@ describe("subscription state", () => {
   it("never charges the vendor store even with many tills", () => {
     expect(tillSubscriptionCharge(10, 100, 12, true)).toBe(0);
   });
-  it("charges client shops $10 per till per month", () => {
-    expect(tillSubscriptionCharge(10, 3, 2, false)).toBe(60);
+  it("charges client shops $20 per till per month", () => {
+    expect(tillSubscriptionCharge(20, 3, 2, false)).toBe(120);
   });
   it("never locks the exempt vendor store after expiry", () => {
     expect(storeSubscriptionState("2020-01-01", 0, "2026-11-06", true)).toBe("active");
