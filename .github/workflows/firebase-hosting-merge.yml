@@ -16,14 +16,31 @@ jobs:
         run: |
           node -e '
             const fs = require("fs");
-            const p = "node_modules/seroval/package.json";
-            if (fs.existsSync(p)) {
-              const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
-              if (pkg.exports && pkg.exports["./shared"] && typeof pkg.exports["./shared"] === "object") {
-                pkg.exports["./shared"].browser = pkg.exports["./shared"].import || pkg.exports["./shared"].default;
-                fs.writeFileSync(p, JSON.stringify(pkg, null, 2));
+            const path = require("path");
+            function patchDir(dir) {
+              if (!fs.existsSync(dir)) return;
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) {
+                  patchDir(full);
+                } else if (entry.name === "package.json" && full.endsWith("/seroval/package.json")) {
+                  const pkg = JSON.parse(fs.readFileSync(full, "utf8"));
+                  if (pkg.exports && pkg.exports["./shared"]) {
+                    const target = typeof pkg.exports["./shared"] === "string"
+                      ? pkg.exports["./shared"]
+                      : (pkg.exports["./shared"].import || pkg.exports["./shared"].default || "./dist/esm/production/shared.mjs");
+                    pkg.exports["./shared"] = {
+                      browser: target,
+                      import: target,
+                      default: target
+                    };
+                    fs.writeFileSync(full, JSON.stringify(pkg, null, 2));
+                    console.log("Patched:", full);
+                  }
+                }
               }
             }
+            patchDir("node_modules");
           '
       - run: npm run build
         env:
