@@ -17,30 +17,34 @@ jobs:
           node -e '
             const fs = require("fs");
             const path = require("path");
-            function patchDir(dir) {
-              if (!fs.existsSync(dir)) return;
+            function findFiles(dir, match, out = []) {
+              if (!fs.existsSync(dir)) return out;
               for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
                 const full = path.join(dir, entry.name);
-                if (entry.isDirectory()) {
-                  patchDir(full);
-                } else if (entry.name === "package.json" && full.endsWith("/seroval/package.json")) {
-                  const pkg = JSON.parse(fs.readFileSync(full, "utf8"));
-                  if (pkg.exports && pkg.exports["./shared"]) {
-                    const target = typeof pkg.exports["./shared"] === "string"
-                      ? pkg.exports["./shared"]
-                      : (pkg.exports["./shared"].import || pkg.exports["./shared"].default || "./dist/esm/production/shared.mjs");
-                    pkg.exports["./shared"] = {
-                      browser: target,
-                      import: target,
-                      default: target
-                    };
-                    fs.writeFileSync(full, JSON.stringify(pkg, null, 2));
-                    console.log("Patched:", full);
-                  }
-                }
+                if (entry.isDirectory()) findFiles(full, match, out);
+                else if (match(full)) out.push(full);
               }
+              return out;
             }
-            patchDir("node_modules");
+            const pkgFiles = findFiles("node_modules", f => f.endsWith("/seroval/package.json"));
+            for (const pkgPath of pkgFiles) {
+              const serovalDir = path.dirname(pkgPath);
+              const sharedCandidates = findFiles(serovalDir, f => /shared\.(mjs|js)$/.test(f));
+              const target = sharedCandidates[0]
+                ? "./" + path.relative(serovalDir, sharedCandidates[0]).replace(/\\\\/g, "/")
+                : "./dist/esm/production/shared.mjs";
+              const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+              pkg.exports = pkg.exports || {};
+              pkg.exports["./shared"] = {
+                module: target,
+                browser: target,
+                production: target,
+                import: target,
+                default: target
+              };
+              fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2));
+              console.log("Patched", pkgPath, "-> ./shared =", target);
+            }
           '
       - run: npm run build
         env:
