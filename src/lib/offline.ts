@@ -228,15 +228,7 @@ export async function readLocalShift(): Promise<LocalShift | null> {
   if (!activeScope) return null;
   try { return (await idbGet<LocalShift>(scopedStorageKey(SHIFT_KEY, activeScope))) ?? null; } catch { return null; }
 }
-for (const s of readQueue().filter((x) => x.shift_id === p.shift_id)) {
-  if (!sameScope(scope) || !belongsToScope(s, scope)) return false;
-  const { error } = await networkRead(() => uploadSale(s), timeout);
-  if (error) {
-    window.__lovableEvents?.track?.("project.offline_upload_failed", { kind: "sale", network: isNetworkError(error) });
-    if (isNetworkError(error)) { setInternetAvailable(false); return false; }
-    await updateUploadedSale(scope, s, error.message);
-    continue; }
-  await updateUploadedSale(scope, s);}
+
 /** Open a shift on this device only. It uploads (with its original time) before any of its sales. */
 export async function openLocalShift(floats: { usd: number; zig: number; zar: number }): Promise<LocalShift> {
   if (!activeScope) throw new Error("Wait for your store account to load");

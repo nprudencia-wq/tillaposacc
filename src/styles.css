@@ -50,7 +50,10 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --primary-hover: #B8962E;
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-gold-hover: var(--gold-hover);
+  --primary-hover: #162B47;
 }
 
 :root {
@@ -61,8 +64,8 @@
   --card-foreground: #0B192C;
   --popover: oklch(1 0 0);
   --popover-foreground: #0B192C;
-  --primary: #D4AF37;
-  --primary-foreground: #0B192C;
+  --primary: #0B192C;
+  --primary-foreground: #FFFFFF;
   --secondary: oklch(0.94 0.012 258);
   --secondary-foreground: #0B192C;
   --muted: oklch(0.95 0.008 258);
@@ -94,8 +97,11 @@
   --home-photo-shade: linear-gradient(90deg, oklch(0.2 0.06 262 / 0.94) 0%, oklch(0.2 0.06 262 / 0.8) 34%, oklch(0.2 0.06 262 / 0.08) 65%, transparent 100%);
   --home-photo-mobile-shade: linear-gradient(90deg, oklch(0.2 0.06 262 / 0.96), oklch(0.2 0.06 262 / 0.8));
   --home-preview-shadow: 0 16px 50px -20px oklch(0.2 0.05 262 / 0.22);
-  --primary-hover: #B8962E;
+  --primary-hover: #162B47;
   --navy: #0B192C;
+  --gold: #D4AF37;
+  --gold-foreground: #0B192C;
+  --gold-hover: #B8962E;
 }
 
 .dark {
@@ -105,8 +111,12 @@
   --card-foreground: oklch(0.95 0.01 260);
   --popover: oklch(0.23 0.05 265);
   --popover-foreground: oklch(0.95 0.01 260);
-  --primary: oklch(0.62 0.13 262);
-  --primary-foreground: oklch(0.16 0.04 265);
+  --primary: #D4AF37;
+  --primary-foreground: #0B192C;
+  --primary-hover: #B8962E;
+  --gold: #D4AF37;
+  --gold-foreground: #0B192C;
+  --gold-hover: #B8962E;
   --secondary: oklch(0.28 0.05 265);
   --secondary-foreground: oklch(0.95 0.01 260);
   --muted: oklch(0.27 0.045 265);

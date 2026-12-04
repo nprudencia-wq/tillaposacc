@@ -6,7 +6,7 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
-import { VitePWA } from 'vite-plugin-pwa';
+
 export default defineConfig({
   tanstackStart: {
     // Only export visitor-independent HTML; never snapshot private shop pages.
@@ -15,23 +15,10 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+  },
   vite: {
-plugins: [
-      VitePWA({VitePWA({
-  registerType: 'autoUpdate',
-  workbox: {
-    globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-  },
-  manifest: {
-    name: 'TillaPOS',
-    short_name: 'TillaPOS',
-    start_url: '/',
-    display: 'standalone',
-    background_color: '#ffffff',
-    theme_color: '#0f172a',
-  },
-}),
-
+    plugins: [
+      VitePWA({
         strategies: "generateSW",
         registerType: "autoUpdate",
         injectRegister: null,

@@ -35,7 +35,7 @@ function ManagePage() {
       <p className="text-sm opacity-70">Change products, prices and cashier roles in one place.</p>
       <div className="mt-4 grid max-w-md grid-cols-2 gap-2">
         {([["products", "Products & prices", Boxes], ["staff", "Cashier roles", Users]] as const).map(([k, l, I]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex items-center justify-center gap-2 rounded-xl py-4 text-sm font-semibold ${tab === k ? "bg-primary text-primary-foreground" : "bg-sidebar-accent"}`}>
+          <button key={k} onClick={() => setTab(k)} className={`flex items-center justify-center gap-2 rounded-xl py-4 text-sm font-semibold ${tab === k ? "bg-gold text-gold-foreground" : "bg-sidebar-accent"}`}>
             <I className="h-5 w-5" />{l}
           </button>
         ))}
