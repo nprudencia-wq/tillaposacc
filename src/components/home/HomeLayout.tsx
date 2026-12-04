@@ -22,7 +22,7 @@ export function HomeLayout({ children, detail = false }: { children: ReactNode; 
         <nav aria-label="Homepage navigation" className="hidden items-center gap-5 xl:flex">{homePages.map(({ to, label }) => <Link to={to} key={to} activeProps={{ className: "text-sidebar-primary", "aria-current": "page" }} className="text-sm text-sidebar-foreground/80 transition-colors hover:text-sidebar-primary">{label}</Link>)}</nav>
         <div className="flex items-center gap-2 sm:gap-3">
           <Button asChild variant="ghost" className="hidden hover:bg-sidebar-accent hover:text-sidebar-foreground sm:inline-flex"><Link to="/portal">Owner portal<ArrowUpRight /></Link></Button>
-          <Button asChild className="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90"><Link to="/signup">Start free trial<ArrowRight /></Link></Button>
+          <Button asChild className="border border-sidebar-primary bg-primary text-primary-foreground hover:bg-primary-hover"><Link to="/signup">Start free trial<ArrowRight /></Link></Button>
           <Button variant="ghost" size="icon" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} className="shrink-0 hover:bg-sidebar-accent hover:text-sidebar-foreground xl:hidden" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</Button>
         </div>
       </div>

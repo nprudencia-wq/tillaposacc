@@ -130,7 +130,7 @@ export function InstallButton({ className = "" }: { className?: string }) {
       <DialogTrigger asChild>
         <button
           aria-label="Install Tilla POS app"
-          className={`flex items-center gap-2 rounded-lg bg-sidebar-primary px-3 py-2 text-sm font-semibold text-sidebar-primary-foreground hover:opacity-90 ${className}`}
+          className={`flex items-center gap-2 rounded-lg border border-sidebar-primary bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover ${className}`}
         >
           <Download className="h-4 w-4" />
           <span>Install app</span>
