@@ -12,43 +12,6 @@ jobs:
         with:
           node-version: 22
       - run: rm -f package-lock.json && npm install --legacy-peer-deps
-      - name: Patch all seroval exports for Rolldown
-        run: |
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
-            function findFiles(dir, match, out = []) {
-              if (!fs.existsSync(dir)) return out;
-              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-                const full = path.join(dir, entry.name);
-                if (entry.isDirectory()) findFiles(full, match, out);
-                else if (match(full)) out.push(full);
-              }
-              return out;
-            }
-            const pkgFiles = findFiles("node_modules", f => f.endsWith("/seroval/package.json"));
-            for (const pkgPath of pkgFiles) {
-              const serovalDir = path.dirname(pkgPath);
-              const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
-              pkg.exports = pkg.exports || {};
-              const distFiles = findFiles(path.join(serovalDir, "dist"), f => /\.(mjs|js)$/.test(f));
-              for (const file of distFiles) {
-                const rel = "./" + path.relative(serovalDir, file).replace(/\\\\/g, "/");
-                const name = "./" + path.basename(file).replace(/\.(mjs|js)$/, "");
-                if (!pkg.exports[name] || file.includes("/esm/") || file.includes("/production/")) {
-                  pkg.exports[name] = {
-                    module: rel,
-                    browser: rel,
-                    production: rel,
-                    import: rel,
-                    default: rel
-                  };
-                }
-              }
-              fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2));
-              console.log("Patched all subpaths for:", pkgPath, Object.keys(pkg.exports));
-            }
-          '
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
