@@ -3,6 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Menu, X, RefreshCw, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackBar } from "@/components/BackBar";
+import { FacebookIcon, WhatsAppIcon } from "@/components/home/BrandIcons";
+import { WhatsAppFloat } from "@/components/home/WhatsAppFloat";
+import { FACEBOOK_URL, whatsappLink } from "@/lib/home-contact";
 
 export const homePages = [
   { label: "Features", to: "/features", summary: "Till checkout, stock, staff and connected Back Office." },
@@ -33,6 +36,11 @@ export function HomeLayout({ children, detail = false }: { children: ReactNode; 
     <footer className="bg-sidebar text-sidebar-foreground"><div className="home-container flex flex-wrap items-center justify-between gap-6 py-9">
       <Link to="/" className="font-display text-2xl font-bold">Tilla<span className="text-sidebar-primary"> POS.</span></Link>
       <nav aria-label="Quick access" className="flex flex-wrap gap-x-6 gap-y-3 text-sm"><Link to="/demo" className="text-sidebar-primary">Live demo</Link><Link to="/till" className="hover:text-sidebar-primary">Till / POS</Link><Link to="/auth" className="hover:text-sidebar-primary">Back Office</Link><Link to="/portal" className="hover:text-sidebar-primary">Owner portal</Link><Link to="/manual" className="hover:text-sidebar-primary">User manual</Link><Link to="/signup" className="hover:text-sidebar-primary">Start free trial</Link></nav>
-    </div><div className="home-container flex flex-wrap justify-between gap-3 border-t border-sidebar-border py-5 text-xs text-sidebar-foreground/60"><span>© 2026 Tilla POS</span><span className="flex items-center gap-2"><RefreshCw className="size-3" />Your till. Your stock. Your books.</span></div></footer>
+      <nav aria-label="Social media" className="flex items-center gap-4">
+        <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" aria-label="Tilla POS on WhatsApp" className="flex items-center gap-2 text-sm text-sidebar-foreground/80 transition-colors hover:text-sidebar-primary"><WhatsAppIcon className="size-5" />WhatsApp</a>
+        <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="Tilla POS on Facebook" className="flex items-center gap-2 text-sm text-sidebar-foreground/80 transition-colors hover:text-sidebar-primary"><FacebookIcon className="size-5" />Facebook</a>
+      </nav>
+    </div><div className="home-container flex flex-wrap justify-between gap-3 border-t border-sidebar-border py-5 pr-20 text-xs text-sidebar-foreground/60 sm:pr-56"><span>© 2026 Tilla POS</span><span className="flex items-center gap-2"><RefreshCw className="size-3" />Your till. Your stock. Your books.</span></div></footer>
+    <WhatsAppFloat />
   </div>;
 }
