@@ -16,9 +16,4 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      - uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.<YOUR_FIREBASE_SECRET_NAME> }}
-          channelId: live
-          projectId: project-0c3df959-6692-4269-a18
+      - run: npx firebase-tools deploy --only hosting --project project-0c3df959-6692-4269-a18 --token "${{ secrets.FIREBASE_TOKEN }}"
