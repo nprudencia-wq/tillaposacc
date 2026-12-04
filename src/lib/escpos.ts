@@ -75,6 +75,7 @@ export function receiptBytes(r: ReceiptData, store: StoreInfo | undefined, c: Re
   }
   p.line(dash).line(row("Subtotal", fmt(cv(r.subtotal), r.currency), cols));
   if (r.discount > 0) p.line(row("Discount", `-${fmt(cv(r.discount), r.currency)}`, cols));
+  if (r.promo_names) p.line(ascii(`Promo: ${r.promo_names}`).slice(0, cols));
   p.bold(true).line(row(`TOTAL (${r.currency})`, fmt(cv(r.total), r.currency), cols)).bold(false);
   if (store?.vat_enabled && Number(store.vat_rate) > 0) {
     const t = cv(r.total), rate = Number(store.vat_rate), vat = t - t / (1 + rate / 100);
@@ -83,6 +84,11 @@ export function receiptBytes(r: ReceiptData, store: StoreInfo | undefined, c: Re
   p.line(dash);
   for (const pay of r.payments) { p.line(row(`${pay.method} (${pay.currency})`, fmt(pay.amount, pay.currency), cols)); if (pay.reference) p.line(`  Ref: ${pay.reference}`.slice(0, cols)); }
   p.bold(true).line(row("Change", fmt(cv(r.change), r.currency), cols)).bold(false);
+  if (r.loyalty) {
+    p.line(dash);
+    if (r.loyalty.redeemed > 0) p.line(row("Points used", `-${r.loyalty.redeemed}`, cols));
+    p.line(row("Points earned", `+${r.loyalty.earned}`, cols)).line(row("Points balance", String(r.loyalty.balance), cols));
+  }
   if (c.return_policy) p.line(dash).align("center").line(c.return_policy);
   p.align("center").line("").line(store?.receipt_footer || "Thank you for shopping with us!").feed(4);
   if (opts.cut !== false) p.raw(CUT);

@@ -76,3 +76,4 @@
 - [x] Offline shift open + offline till PIN unlock (built; real no-internet test only possible in the published app)
 - [x] Offline shift close queues drawer counts and uploads after the shift opening and sales.
 - [x] Till PINs exactly 4 digits
+- [x] Loyalty points and promotions (Back Office page + till checkout)

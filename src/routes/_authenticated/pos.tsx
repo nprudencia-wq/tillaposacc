@@ -37,6 +37,8 @@ import { CustomerDialog, useCustomers } from "@/components/Customers";
 import { creditLimitError, creditSnapshot, customerOwed } from "@/lib/offline-credit";
 import { AccountPaymentDialog } from "@/components/AccountPayment";
 import { randCheckoutEnabled } from "@/lib/currency-settings";
+import { applyPromotions, maxRedeemable, pointsEarned, redeemError, type LoyaltyRules } from "@/lib/promotions";
+import { useLoyaltyBalances, usePromotions } from "@/lib/use-promotions";
 
 export const Route = createFileRoute("/_authenticated/pos")({
   head: () => ({ meta: [{ title: "Till — Tilla POS" }, { name: "description", content: "Tilla POS checkout, product list and receipt printing." }, { property: "og:title", content: "Till — Tilla POS" }, { property: "og:description", content: "Checkout, product list and receipt printing." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -111,6 +113,9 @@ function Till({ shiftId }: { shiftId: string }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [discKind, setDiscKind] = useState<"percent" | "fixed">("percent");
   const [discVal, setDiscVal] = useState(0);
+  const [redeemPts, setRedeemPts] = useState(0);
+  const { data: promotions = [] } = usePromotions();
+  const { data: pointBalances = {} } = useLoyaltyBalances();
   const [currency, setCurrency] = useState<Currency>("USD");
   useEffect(() => {
     if (!randEnabled && currency === "ZAR") { setCurrency("USD"); setPayOpen(false); }
@@ -210,14 +215,26 @@ function Till({ shiftId }: { shiftId: string }) {
   }
 
   const subtotal = cartSubtotal(lines);
-  const discount = me?.canDiscount ? resolveDiscount(subtotal, discKind, discVal) : 0;
+  // Promotions and points are worked out again by the server; they need a connection.
+  const online = internetAvailable();
+  const promo = online ? applyPromotions(lines.map((l) => {
+    const p = products.find((x) => x.id === l.product_id);
+    return { product_id: l.product_id, category_id: p?.category_id ?? null, quantity: l.quantity, unit_price: l.unit_price, list_price: listPrice(l.product_id) };
+  }), promotions) : null;
+  const promoDiscount = promo?.discount ?? 0;
+  const loyalty: LoyaltyRules = { enabled: !!settings?.loyalty_enabled, spendPerPoint: Number(settings?.loyalty_spend_per_point ?? 1), pointValue: Number(settings?.loyalty_point_value ?? 0.01), minRedeem: Number(settings?.loyalty_min_redeem ?? 50) };
+  const pointBalance = customerId !== "none" ? pointBalances[customerId] ?? 0 : 0;
+  const redeemValue = online && redeemPts > 0 ? Math.round(redeemPts * loyalty.pointValue * 100) / 100 : 0;
+  const autoDiscount = Math.min(subtotal, Math.round((promoDiscount + redeemValue) * 100) / 100);
+  const manualDiscount = me?.canDiscount ? Math.min(resolveDiscount(subtotal - autoDiscount, discKind, discVal), subtotal - autoDiscount) : 0;
+  const discount = Math.round((autoDiscount + manualDiscount) * 100) / 100;
   const total = Math.round((subtotal - discount) * 100) / 100;
   const show = (usd: number) => money(fromUSD(usd, currency, rate, randRate), currency);
 
   function hold() {
     if (!lines.length) return;
     saveHeld([...held, { id: crypto.randomUUID(), at: new Date().toISOString(), lines }]);
-    setLines([]); setDiscVal(0);
+    setLines([]); setDiscVal(0); setRedeemPts(0);
     toast.success("Sale held");
   }
 
@@ -229,7 +246,7 @@ function Till({ shiftId }: { shiftId: string }) {
     };
     setLastReceipt(full);
     saleRef.current = null;
-    setPayOpen(false); setLines([]); setDiscVal(0); setCustomerId("none");
+    setPayOpen(false); setLines([]); setDiscVal(0); setRedeemPts(0); setCustomerId("none");
     // Account/credit sales: no change to hand over, so go straight to the next sale.
     if (paid.some((p) => isAccountMethod(p.method))) {
       toast.success(`${r.sale_number} charged to account`, { action: { label: "Print", onClick: () => void printReceipt(full, settings) } });
@@ -287,7 +304,9 @@ function Till({ shiftId }: { shiftId: string }) {
       if (limitError) { toast.error(limitError); return; }
       if (paidUSD(paid, rate, randRate) - total > 0.005) { toast.error("An on-account sale cannot give change"); return; }
     }
-    const changedPrices = lines.some((l) => l.unit_price !== listPrice(l.product_id));
+    const changedPrices = lines.some((l) => l.unit_price !== listPrice(l.product_id)) || autoDiscount > 0;
+    const pointsError = redeemError(redeemPts, pointBalance, subtotal - promoDiscount, loyalty);
+    if (pointsError) { toast.error(pointsError); return; }
     const wasOnline = internetAvailable();
     if (!saleRef.current) saleRef.current = `SALE-${crypto.randomUUID()}`;
     const ref = saleRef.current;
@@ -298,13 +317,14 @@ function Till({ shiftId }: { shiftId: string }) {
         submit: async () => {
           await syncQueue();
           if (await readLocalShift()) throw new Error("Upload this shift before selling online");
-          const { data, error } = await networkRead(() => supabase.rpc("complete_sale_once", {
+          const { data, error } = await networkRead(() => supabase.rpc("complete_sale_promo", {
             p_client_ref: ref, p_items: lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity, price: l.unit_price })),
-            p_payments: JSON.parse(JSON.stringify(paid)), p_discount: discount, p_currency: currency,
+            p_payments: JSON.parse(JSON.stringify(paid)), p_manual_discount: manualDiscount, p_currency: currency,
+            p_redeem_points: redeemPts,
             ...(customer ? { p_customer: customer.id } : {}),
           }));
           if (error) throw error;
-          return data as { sale_number: string; total: number; change: number; rate: number };
+          return data as { sale_number: string; total: number; change: number; rate: number; promo_names?: string; points_earned?: number; points_redeemed?: number; points_balance?: number | null };
         },
       });
       if (!result) return;
@@ -313,6 +333,8 @@ function Till({ shiftId }: { shiftId: string }) {
         sale_number: result.sale_number, created_at: at, total: Number(result.total), change: Number(result.change), rate: Number(result.rate),
         business: settings?.business_name ?? "", cashier: me?.name ?? "", customer: customer?.name ?? null, currency, subtotal, discount, payments: paid,
         items: lines.map((l) => ({ name: l.name, quantity: l.quantity, unit_price: l.unit_price, line_total: l.quantity * l.unit_price })),
+        ...(result.promo_names ? { promo_names: result.promo_names } : {}),
+        loyalty: customer && loyalty.enabled && result.points_balance != null ? { earned: Number(result.points_earned ?? 0), redeemed: Number(result.points_redeemed ?? 0), balance: Number(result.points_balance) } : null,
       };
       try {
         await saveConfirmedSale({ client_ref: ref, sold_at: at, shift_id: shiftId, currency, discount, total: snapshot.total, rate, rand_rate: randRate, payments: paid,
@@ -325,7 +347,8 @@ function Till({ shiftId }: { shiftId: string }) {
           if (error) throw error;
         } catch { toast.warning("Sale accepted; payment references need checking in Receipts."); }
       }
-      finish({ sale_number: result.sale_number, created_at: at, total: snapshot.total, change: snapshot.change, rate: snapshot.rate }, paid);
+      finish({ sale_number: result.sale_number, created_at: at, total: snapshot.total, change: snapshot.change, rate: snapshot.rate, ...(snapshot.promo_names ? { promo_names: snapshot.promo_names } : {}), loyalty: snapshot.loyalty ?? null }, paid);
+      if (snapshot.loyalty) void qc.invalidateQueries({ queryKey: ["loyalty-ledger"] });
       window.__lovableEvents?.track?.("project.till_sale_completed", { mode: "online", currency });
       window.dispatchEvent(new Event("tilla-sale"));
       void qc.invalidateQueries({ queryKey: ["products"] });
@@ -342,7 +365,7 @@ function Till({ shiftId }: { shiftId: string }) {
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-b px-3 py-2">
           <h2 className="text-base font-bold">Sale</h2>
           <div className="flex min-w-0 justify-end gap-1 overflow-x-auto">
-            <Button size="sm" variant="ghost" className="shrink-0 text-destructive" disabled={!lines.length && customerId === "none"} onClick={async () => { try { if (lines.length) await queueAudit("VOID_ITEM", { shift_id: shiftId, items: lines, all: true }); setLines([]); setDiscVal(0); setCustomerId("none"); saleRef.current = null; searchRef.current?.focus(); } catch { toast.error("Could not save the item removal record"); } }}><Trash2 className="h-4 w-4" />Clear</Button>
+            <Button size="sm" variant="ghost" className="shrink-0 text-destructive" disabled={!lines.length && customerId === "none"} onClick={async () => { try { if (lines.length) await queueAudit("VOID_ITEM", { shift_id: shiftId, items: lines, all: true }); setLines([]); setDiscVal(0); setRedeemPts(0); setCustomerId("none"); saleRef.current = null; searchRef.current?.focus(); } catch { toast.error("Could not save the item removal record"); } }}><Trash2 className="h-4 w-4" />Clear</Button>
             <Button size="sm" variant="ghost" className="shrink-0" onClick={hold} disabled={!lines.length}><PauseCircle className="h-4 w-4" />Hold</Button>
             <Button size="sm" variant="ghost" className="shrink-0" onClick={() => setHeldOpen(true)}><PlayCircle className="h-4 w-4" />Held ({held.length})</Button>
           </div>
@@ -352,7 +375,7 @@ function Till({ shiftId }: { shiftId: string }) {
           {lines.map((l) => (
             <div key={l.product_id} className="border-b px-3 py-2">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 text-sm font-semibold leading-snug">{l.name}</div>
+                <div className="min-w-0 text-sm font-semibold leading-snug">{l.name}{promo?.perLine[l.product_id] && <span className="ml-1.5 rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold text-gold-foreground">{promo.perLine[l.product_id]?.name} −{show(promo.perLine[l.product_id]?.amount ?? 0)}</span>}</div>
                 <span className="tabular shrink-0 text-base font-bold">{show(l.unit_price * l.quantity)}</span>
               </div>
               <div className="mt-1.5 flex items-center gap-2">
@@ -379,7 +402,7 @@ function Till({ shiftId }: { shiftId: string }) {
         <div className="space-y-3 border-t px-3 pb-3 pt-3">
           <div className="flex items-center gap-2">
             <span className="w-[4.5rem] shrink-0 text-sm text-muted-foreground">Customer</span>
-            <Select value={customerId} onValueChange={setCustomerId}>
+            <Select value={customerId} onValueChange={(v) => { setCustomerId(v); setRedeemPts(0); }}>
               <SelectTrigger className="h-8 flex-1" aria-label="Customer for this sale"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Walk-in customer</SelectItem>
@@ -389,6 +412,16 @@ function Till({ shiftId }: { shiftId: string }) {
             <Button size="icon" variant="outline" className="h-8 w-8" aria-label="Add a new customer" onClick={() => setAddCust(true)}><Plus className="h-4 w-4" /></Button>
             <Button size="sm" variant="secondary" className="h-8 shrink-0 gap-1" title="Receive payment on account" aria-label={customer ? `Receive payment from ${customer.name}` : "Receive payment from a customer"} onClick={() => setPayCust(true)}><HandCoins className="h-4 w-4" />Receive payment</Button>
           </div>
+          {loyalty.enabled && customer && (
+            <div className="flex items-center gap-2 text-sm">
+              <span className="w-[4.5rem] shrink-0 text-muted-foreground">Points</span>
+              <span className="tabular flex-1">{pointBalance} pts · worth {show(pointBalance * loyalty.pointValue)}</span>
+              {redeemPts > 0
+                ? <Button size="sm" variant="ghost" className="h-8" onClick={() => setRedeemPts(0)}>Undo {redeemPts} pts</Button>
+                : <Button size="sm" variant="outline" className="h-8" disabled={!online || !lines.length || maxRedeemable(pointBalance, subtotal - promoDiscount, loyalty) < loyalty.minRedeem} title={!online ? "Points need the internet" : pointBalance < loyalty.minRedeem ? `Needs ${loyalty.minRedeem} points` : undefined}
+                    onClick={() => setRedeemPts(maxRedeemable(pointBalance, subtotal - promoDiscount, loyalty))}>Redeem</Button>}
+            </div>
+          )}
           {me?.canDiscount !== false && <div className="flex items-center gap-2">
             <span className="w-[4.5rem] shrink-0 text-sm text-muted-foreground">Discount</span>
             <Select value={discKind} onValueChange={(v) => setDiscKind(v as "percent" | "fixed")}>
@@ -407,7 +440,10 @@ function Till({ shiftId }: { shiftId: string }) {
           </div>
           <div className="tabular space-y-1 border-t pt-2.5 text-sm">
             {discount > 0 && <div className="flex justify-between"><span>Subtotal</span><span>{show(subtotal)}</span></div>}
-            {discount > 0 && <div className="flex justify-between text-destructive"><span>Discount</span><span>-{show(discount)}</span></div>}
+            {promoDiscount > 0 && <div className="flex justify-between text-destructive"><span className="min-w-0 truncate">Promo: {promo?.names.join(", ")}</span><span>-{show(promoDiscount)}</span></div>}
+            {redeemValue > 0 && <div className="flex justify-between text-destructive"><span>Points ({redeemPts})</span><span>-{show(redeemValue)}</span></div>}
+            {manualDiscount > 0 && <div className="flex justify-between text-destructive"><span>Discount</span><span>-{show(manualDiscount)}</span></div>}
+            {loyalty.enabled && customer && <div className="flex justify-between text-xs text-muted-foreground"><span>Points to earn</span><span>+{online ? pointsEarned(total, loyalty) : 0}</span></div>}
             <div className="flex justify-between pt-1 font-display text-xl font-bold"><span>Total</span><span>{show(total)}</span></div>
             {currency === "ZiG" && <div className="text-right text-xs text-muted-foreground">{money(total)} at ZiG {rate}/USD</div>}
           </div>

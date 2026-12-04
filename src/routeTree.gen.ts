@@ -38,6 +38,7 @@ import { Route as AuthenticatedMultiTillRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPaymentTypesRouteImport } from './routes/_authenticated/payment-types'
 import { Route as AuthenticatedPayrollRouteImport } from './routes/_authenticated/payroll'
 import { Route as AuthenticatedPosRouteImport } from './routes/_authenticated/pos'
+import { Route as AuthenticatedPromotionsRouteImport } from './routes/_authenticated/promotions'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedSettlementRouteImport } from './routes/_authenticated/settlement'
@@ -196,6 +197,11 @@ const AuthenticatedPosRoute = AuthenticatedPosRouteImport.update({
   path: '/pos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPromotionsRoute = AuthenticatedPromotionsRouteImport.update({
+  id: '/promotions',
+  path: '/promotions',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -282,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/payment-types': typeof AuthenticatedPaymentTypesRoute
   '/payroll': typeof AuthenticatedPayrollRoute
   '/pos': typeof AuthenticatedPosRoute
+  '/promotions': typeof AuthenticatedPromotionsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/settlement': typeof AuthenticatedSettlementRoute
@@ -323,6 +330,7 @@ export interface FileRoutesByTo {
   '/payment-types': typeof AuthenticatedPaymentTypesRoute
   '/payroll': typeof AuthenticatedPayrollRoute
   '/pos': typeof AuthenticatedPosRoute
+  '/promotions': typeof AuthenticatedPromotionsRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/sales': typeof AuthenticatedSalesRoute
   '/settlement': typeof AuthenticatedSettlementRoute
@@ -366,6 +374,7 @@ export interface FileRoutesById {
   '/_authenticated/payment-types': typeof AuthenticatedPaymentTypesRoute
   '/_authenticated/payroll': typeof AuthenticatedPayrollRoute
   '/_authenticated/pos': typeof AuthenticatedPosRoute
+  '/_authenticated/promotions': typeof AuthenticatedPromotionsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/settlement': typeof AuthenticatedSettlementRoute
@@ -409,6 +418,7 @@ export interface FileRouteTypes {
     | '/payment-types'
     | '/payroll'
     | '/pos'
+    | '/promotions'
     | '/reports'
     | '/sales'
     | '/settlement'
@@ -450,6 +460,7 @@ export interface FileRouteTypes {
     | '/payment-types'
     | '/payroll'
     | '/pos'
+    | '/promotions'
     | '/reports'
     | '/sales'
     | '/settlement'
@@ -492,6 +503,7 @@ export interface FileRouteTypes {
     | '/_authenticated/payment-types'
     | '/_authenticated/payroll'
     | '/_authenticated/pos'
+    | '/_authenticated/promotions'
     | '/_authenticated/reports'
     | '/_authenticated/sales'
     | '/_authenticated/settlement'
@@ -727,6 +739,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/promotions': {
+      id: '/_authenticated/promotions'
+      path: '/promotions'
+      fullPath: '/promotions'
+      preLoaderRoute: typeof AuthenticatedPromotionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/reports': {
       id: '/_authenticated/reports'
       path: '/reports'
@@ -823,6 +842,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPaymentTypesRoute: typeof AuthenticatedPaymentTypesRoute
   AuthenticatedPayrollRoute: typeof AuthenticatedPayrollRoute
   AuthenticatedPosRoute: typeof AuthenticatedPosRoute
+  AuthenticatedPromotionsRoute: typeof AuthenticatedPromotionsRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
   AuthenticatedSettlementRoute: typeof AuthenticatedSettlementRoute
@@ -852,6 +872,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPaymentTypesRoute: AuthenticatedPaymentTypesRoute,
   AuthenticatedPayrollRoute: AuthenticatedPayrollRoute,
   AuthenticatedPosRoute: AuthenticatedPosRoute,
+  AuthenticatedPromotionsRoute: AuthenticatedPromotionsRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSalesRoute: AuthenticatedSalesRoute,
   AuthenticatedSettlementRoute: AuthenticatedSettlementRoute,

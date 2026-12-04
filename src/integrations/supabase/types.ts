@@ -1115,6 +1115,65 @@ export type Database = {
           },
         ]
       }
+      loyalty_ledger: {
+        Row: {
+          created_at: string
+          created_by: string
+          customer_id: string
+          id: string
+          kind: string
+          note: string
+          points: number
+          sale_id: string | null
+          store_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          customer_id: string
+          id?: string
+          kind: string
+          note?: string
+          points: number
+          sale_id?: string | null
+          store_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          customer_id?: string
+          id?: string
+          kind?: string
+          note?: string
+          points?: number
+          sale_id?: string | null
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_ledger_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_ledger_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_ledger_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       owner_drawings: {
         Row: {
           created_at: string
@@ -1567,6 +1626,83 @@ export type Database = {
           },
         ]
       }
+      promotions: {
+        Row: {
+          active: boolean
+          buy_qty: number
+          category_id: string | null
+          created_at: string
+          days: number[]
+          ends_on: string | null
+          get_qty: number
+          id: string
+          kind: string
+          min_spend: number
+          name: string
+          product_id: string | null
+          starts_on: string | null
+          store_id: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          buy_qty?: number
+          category_id?: string | null
+          created_at?: string
+          days?: number[]
+          ends_on?: string | null
+          get_qty?: number
+          id?: string
+          kind: string
+          min_spend?: number
+          name: string
+          product_id?: string | null
+          starts_on?: string | null
+          store_id?: string
+          value?: number
+        }
+        Update: {
+          active?: boolean
+          buy_qty?: number
+          category_id?: string | null
+          created_at?: string
+          days?: number[]
+          ends_on?: string | null
+          get_qty?: number
+          id?: string
+          kind?: string
+          min_spend?: number
+          name?: string
+          product_id?: string | null
+          starts_on?: string | null
+          store_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotions_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotions_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rate_history: {
         Row: {
           effective_from: string
@@ -1894,7 +2030,9 @@ export type Database = {
           discount: number
           exchange_rate: number
           id: string
+          loyalty_discount: number
           offline: boolean
+          promo_discount: number
           rand_rate: number
           register_id: string | null
           sale_number: string
@@ -1918,7 +2056,9 @@ export type Database = {
           discount?: number
           exchange_rate?: number
           id?: string
+          loyalty_discount?: number
           offline?: boolean
+          promo_discount?: number
           rand_rate?: number
           register_id?: string | null
           sale_number?: string
@@ -1941,7 +2081,9 @@ export type Database = {
           discount?: number
           exchange_rate?: number
           id?: string
+          loyalty_discount?: number
           offline?: boolean
+          promo_discount?: number
           rand_rate?: number
           register_id?: string | null
           sale_number?: string
@@ -2102,6 +2244,10 @@ export type Database = {
           interest_after_days: number
           interest_auto: boolean
           logo_url: string
+          loyalty_enabled: boolean
+          loyalty_min_redeem: number
+          loyalty_point_value: number
+          loyalty_spend_per_point: number
           paid_until: string
           phone: string
           plan_name: string
@@ -2134,6 +2280,10 @@ export type Database = {
           interest_after_days?: number
           interest_auto?: boolean
           logo_url?: string
+          loyalty_enabled?: boolean
+          loyalty_min_redeem?: number
+          loyalty_point_value?: number
+          loyalty_spend_per_point?: number
           paid_until?: string
           phone?: string
           plan_name?: string
@@ -2165,6 +2315,10 @@ export type Database = {
           interest_after_days?: number
           interest_auto?: boolean
           logo_url?: string
+          loyalty_enabled?: boolean
+          loyalty_min_redeem?: number
+          loyalty_point_value?: number
+          loyalty_spend_per_point?: number
           paid_until?: string
           phone?: string
           plan_name?: string
@@ -3242,6 +3396,10 @@ export type Database = {
         }
         Returns: string
       }
+      adjust_loyalty_points: {
+        Args: { p_customer: string; p_note: string; p_points: number }
+        Returns: number
+      }
       adjust_stock: {
         Args: {
           p_note: string
@@ -3279,6 +3437,10 @@ export type Database = {
       }
       auto_close_daily_settlements: {
         Args: { p_day?: string }
+        Returns: number
+      }
+      auto_discount_allowance: {
+        Args: Record<PropertyKey, never>
         Returns: number
       }
       can_adjust_customer_balance: {
@@ -3388,6 +3550,18 @@ export type Database = {
         }
         Returns: Json
       }
+      complete_sale_promo: {
+        Args: {
+          p_client_ref: string
+          p_currency: string
+          p_customer?: string
+          p_items: Json
+          p_manual_discount: number
+          p_payments: Json
+          p_redeem_points?: number
+        }
+        Returns: Json
+      }
       convert_quote_to_invoice: {
         Args: { p_document: string }
         Returns: string
@@ -3492,6 +3666,7 @@ export type Database = {
         Args: { p_action: string; p_details?: string }
         Returns: undefined
       }
+      loyalty_balance: { Args: { p_customer: string }; Returns: number }
       next_document_number: { Args: { p_kind: string }; Returns: string }
       open_offline_shift: {
         Args: {
@@ -3544,6 +3719,7 @@ export type Database = {
         Args: { p_document: string; p_payments: Json }
         Returns: Json
       }
+      promo_discount: { Args: { p_items: Json }; Returns: Json }
       raise_debtor_interest: {
         Args: Record<PropertyKey, never>
         Returns: number

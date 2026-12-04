@@ -778,6 +778,13 @@
       "when": 1796397271996,
       "tag": "0110_block_offline_sales_after_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796416333282,
+      "tag": "0111_loyalty_and_promotions",
+      "breakpoints": true
     }
   ]
 }

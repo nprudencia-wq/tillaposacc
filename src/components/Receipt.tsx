@@ -25,6 +25,8 @@ export interface ReceiptData {
   total: number;
   change: number;
   payments: { method: PayMethod; currency: Currency; amount: number; reference?: string }[];
+  promo_names?: string;
+  loyalty?: { earned: number; redeemed: number; balance: number } | null;
 }
 
 export type StoreLike = {
@@ -77,6 +79,7 @@ export function Receipt({ r, store, config }: { r: ReceiptData; store?: StoreLik
       <Line />
       <Row l="Subtotal" r={money(cv(r.subtotal), r.currency)} />
       {r.discount > 0 && <Row l="Discount" r={`-${money(cv(r.discount), r.currency)}`} />}
+      {r.promo_names && <div className="opacity-80">Promo: {r.promo_names}</div>}
       <div className={narrow ? "text-xs" : "text-sm"}><Row b l={`TOTAL (${r.currency})`} r={money(cv(r.total), r.currency)} /></div>
       {c.show_other_currencies && (
         <div className="opacity-80">
@@ -92,6 +95,7 @@ export function Receipt({ r, store, config }: { r: ReceiptData; store?: StoreLik
       <Line />
       {r.payments.map((p, k) => <div key={k}><Row l={`${methodLabel(p.method)} (${p.currency})`} r={money(p.amount, p.currency)} />{p.reference && <div className="pl-2">Ref: {p.reference}</div>}</div>)}
       <Row b l="Change" r={money(cv(r.change), r.currency)} />
+      {r.loyalty && <><Line />{r.loyalty.redeemed > 0 && <Row l="Points used" r={`-${r.loyalty.redeemed}`} />}<Row l="Points earned" r={`+${r.loyalty.earned}`} /><Row b l="Points balance" r={String(r.loyalty.balance)} /></>}
       {c.show_barcode && (
         <><Line /><div className="flex flex-col items-center gap-0.5"><QRCodeSVG value={r.sale_number} size={narrow ? 64 : 80} /><div>{r.sale_number}</div></div></>
       )}
