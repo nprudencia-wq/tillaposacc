@@ -11,8 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
+      - run: npm install
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -20,6 +19,6 @@ jobs:
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.<YOUR_FIREBASE_SERVICE_ACCOUNT_SECRET_NAME> }}
+          firebaseServiceAccount: ${{ secrets.<YOUR_FIREBASE_SECRET_NAME> }}
           channelId: live
           projectId: project-0c3df959-6692-4269-a18
