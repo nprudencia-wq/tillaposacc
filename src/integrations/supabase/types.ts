@@ -2248,6 +2248,9 @@ export type Database = {
           loyalty_min_redeem: number
           loyalty_point_value: number
           loyalty_spend_per_point: number
+          max_opening_float_usd: number
+          max_opening_float_zar: number
+          max_opening_float_zig: number
           paid_until: string
           phone: string
           plan_name: string
@@ -2284,6 +2287,9 @@ export type Database = {
           loyalty_min_redeem?: number
           loyalty_point_value?: number
           loyalty_spend_per_point?: number
+          max_opening_float_usd?: number
+          max_opening_float_zar?: number
+          max_opening_float_zig?: number
           paid_until?: string
           phone?: string
           plan_name?: string
@@ -2319,6 +2325,9 @@ export type Database = {
           loyalty_min_redeem?: number
           loyalty_point_value?: number
           loyalty_spend_per_point?: number
+          max_opening_float_usd?: number
+          max_opening_float_zar?: number
+          max_opening_float_zig?: number
           paid_until?: string
           phone?: string
           plan_name?: string
@@ -3458,6 +3467,10 @@ export type Database = {
       can_view_accounts: { Args: { _user_id: string }; Returns: boolean }
       cancel_sales_document: {
         Args: { p_document: string }
+        Returns: undefined
+      }
+      check_opening_float: {
+        Args: { p_usd: number; p_zar: number; p_zig: number }
         Returns: undefined
       }
       check_staff_pin: {
