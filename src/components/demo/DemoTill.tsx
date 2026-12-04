@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Check, CreditCard, Minus, Package, Plus, Printer, ReceiptText, Search, Share2, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowRight, Check, CreditCard, LayoutGrid, List, Minus, Package, Plus, Printer, ReceiptText, Search, Share2, ShoppingCart, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ interface DemoTillProps {
 export function DemoTill({ state, cart, setCart, customerId, setCustomerId, onComplete, showCredit }: DemoTillProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
+  const [productView, setProductView] = useState<"list" | "tiles">("list");
   const [mobileCart, setMobileCart] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [tenders, setTenders] = useState<DemoTenders>({});
@@ -111,9 +112,10 @@ return;
     <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
       <div>
         <div className="grid gap-3 sm:grid-cols-[1fr_180px]"><label className="relative"><span className="sr-only">Search products or scan a barcode</span><Search className="absolute left-3 top-3 size-4 text-muted-foreground" /><Input className="h-11 pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search or type a barcode" /></label><label><span className="sr-only">Product category</span><select className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label></div>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{products.map((product) => {
+        <div className="mt-4 flex justify-end"><div role="group" aria-label="Product view" className="flex gap-1 rounded-md border bg-card p-1"><Button type="button" variant={productView === "list" ? "default" : "ghost"} size="sm" aria-pressed={productView === "list"} onClick={() => setProductView("list")}><List />List</Button><Button type="button" variant={productView === "tiles" ? "default" : "ghost"} size="sm" aria-pressed={productView === "tiles"} onClick={() => setProductView("tiles")}><LayoutGrid />Tiles</Button></div></div>
+        <div className={productView === "list" ? "mt-3 divide-y rounded-lg border bg-card" : "mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"}>{products.map((product) => {
           const quantity = cart.find((line) => line.productId === product.id)?.quantity ?? 0;
-          return <button type="button" key={product.id} disabled={quantity >= product.stock} onClick={() => add(product.id)} className="relative flex min-h-40 flex-col rounded-lg border bg-card p-3 text-left shadow-soft transition-colors hover:border-primary disabled:opacity-50"><Package className="size-7 text-primary" strokeWidth={1.5} /><span className="mt-3 line-clamp-2 text-sm font-semibold">{product.name}</span><span className="mt-auto pt-3 font-mono text-sm font-bold">{demoUsd(product.price)}</span><span className="mt-1 text-xs text-muted-foreground">{product.stock} in stock</span>{quantity > 0 && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground">{quantity}</span>}</button>;
+          return productView === "list" ? <Button type="button" variant="ghost" key={product.id} disabled={quantity >= product.stock} onClick={() => add(product.id)} aria-label={`Add ${product.name}`} className="h-auto min-h-18 w-full justify-start gap-3 rounded-none px-3 py-3 text-left whitespace-normal first:rounded-t-lg last:rounded-b-lg"><Package className="size-5 shrink-0 text-primary" strokeWidth={1.5} /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{product.name}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{product.stock} in stock{quantity > 0 ? ` · ${quantity} in sale` : ""}</span></span><span className="shrink-0 font-mono text-sm font-bold">{demoUsd(product.price)}</span><Plus className="size-4 shrink-0" /></Button> : <Button type="button" variant="outline" key={product.id} disabled={quantity >= product.stock} onClick={() => add(product.id)} aria-label={`Add ${product.name}`} className="relative h-auto min-h-40 flex-col items-start justify-start rounded-lg bg-card p-3 text-left whitespace-normal shadow-soft hover:border-primary"><Package className="size-7 text-primary" strokeWidth={1.5} /><span className="mt-3 line-clamp-2 text-sm font-semibold">{product.name}</span><span className="mt-auto pt-3 font-mono text-sm font-bold">{demoUsd(product.price)}</span><span className="mt-1 text-xs text-muted-foreground">{product.stock} in stock</span>{quantity > 0 && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground">{quantity}</span>}</Button>;
         })}</div>
         {products.length === 0 && <p className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">No demo products match this search.</p>}
       </div>
