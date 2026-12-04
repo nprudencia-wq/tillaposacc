@@ -39,3 +39,5 @@
 - Capacitor Android loads the live site via server.url; PIN login needs the server.
 
 - Public pages share HomeLayout. Why: consistent navigation.
+
+- AI chat (sales + staff help) goes through /api/public/chat with the system prompt built from src/lib/chatbot/prompts.ts and the manual content; staff mode verifies the session token. Why: one bounded server endpoint keeps prompts and keys off the browser.

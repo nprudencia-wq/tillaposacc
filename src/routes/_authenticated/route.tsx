@@ -16,6 +16,7 @@ import { useShopUpdates } from "@/hooks/use-shop-updates";
 import { RegisterStatus } from "@/components/RegisterStatus";
 import { Button } from "@/components/ui/button";
 import { workspaceSignIn } from "@/lib/workspace";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -125,6 +126,7 @@ function AppLayout() {
           </div>
         </header>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col"><SubscriptionBanner /><OfflineBar /><div className="min-h-0 flex-1"><Outlet /></div></main>
+        <ChatWidget mode="staff" className="bottom-4 left-4" />
       </div>
     );
   }
@@ -181,6 +183,7 @@ function AppLayout() {
           </div>
         )}
         <Outlet /></main>
+      <ChatWidget mode="staff" className="bottom-4 right-4" />
     </div>
   );
 }
