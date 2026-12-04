@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Menu, X, RefreshCw, Play } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, Menu, X, RefreshCw, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackBar } from "@/components/BackBar";
 import { FacebookIcon, WhatsAppIcon } from "@/components/home/BrandIcons";
@@ -41,6 +41,13 @@ export function HomeLayout({ children, detail = false }: { children: ReactNode; 
         <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" aria-label="Tilla POS on WhatsApp" className="flex items-center gap-2 text-sm text-sidebar-foreground/80 transition-colors hover:text-sidebar-primary"><WhatsAppIcon className="size-5" />WhatsApp</a>
         <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="Tilla POS on Facebook" className="flex items-center gap-2 text-sm text-sidebar-foreground/80 transition-colors hover:text-sidebar-primary"><FacebookIcon className="size-5" />Facebook</a>
       </nav>
+    </div><div className="home-container flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-sidebar-border py-5 text-xs">
+      <span className="text-sidebar-foreground/60">Tilla POS logo</span>
+      <a href="/downloads/tilla-logo-navy.png" download="tilla-logo-navy.png" className="inline-flex items-center gap-1.5 rounded-full border border-sidebar-border px-3 py-1 text-sidebar-foreground/80 transition-colors hover:border-sidebar-primary hover:text-sidebar-primary"><Download className="size-3" />PNG</a>
+      <a href="/downloads/tilla-logo-white.png" download="tilla-logo-white.png" className="inline-flex items-center gap-1.5 rounded-full border border-sidebar-border px-3 py-1 text-sidebar-foreground/80 transition-colors hover:border-sidebar-primary hover:text-sidebar-primary"><Download className="size-3" />PNG for dark</a>
+      <a href="/downloads/tilla-logo.svg" download="tilla-logo.svg" className="inline-flex items-center gap-1.5 rounded-full border border-sidebar-border px-3 py-1 text-sidebar-foreground/80 transition-colors hover:border-sidebar-primary hover:text-sidebar-primary"><Download className="size-3" />SVG</a>
+      <a href="/downloads/tilla-logo-white.svg" download="tilla-logo-white.svg" className="inline-flex items-center gap-1.5 rounded-full border border-sidebar-border px-3 py-1 text-sidebar-foreground/80 transition-colors hover:border-sidebar-primary hover:text-sidebar-primary"><Download className="size-3" />SVG for dark</a>
+      <a href="/downloads/tilla-app-icon.png" download="tilla-app-icon.png" className="inline-flex items-center gap-1.5 rounded-full border border-sidebar-border px-3 py-1 text-sidebar-foreground/80 transition-colors hover:border-sidebar-primary hover:text-sidebar-primary"><Download className="size-3" />App icon</a>
     </div><div className="home-container flex flex-wrap justify-between gap-3 border-t border-sidebar-border py-5 pr-20 text-xs text-sidebar-foreground/60 sm:pr-56"><span>© 2026 Tilla POS</span><span className="flex items-center gap-2"><RefreshCw className="size-3" />Your till. Your stock. Your books.</span></div></footer>
     <WhatsAppFloat />
     <ChatWidget mode="sales" className="bottom-20 right-4 sm:bottom-[5.5rem] sm:right-6" />
