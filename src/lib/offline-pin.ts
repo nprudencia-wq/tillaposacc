@@ -10,7 +10,7 @@ export const LOCK_MS = 5 * 60_000;
 /** Saved PINs stop working offline this long after the server last confirmed the cashier is active. */
 export const MAX_OFFLINE_MS = 7 * 24 * 60 * 60_000;
 
-type Entry = { username: string; aliases?: string[]; userId: string; salt: string; hash: string; session: string; tries: number; lockedUntil: number; verifiedAt?: number };
+type Entry = { username: string; aliases?: string[]; userId: string; salt: string; hash: string; session: string; iv?: string; tries: number; lockedUntil: number; verifiedAt?: number };
 
 const norm = (u: string) => u.trim().toLowerCase();
 const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -22,8 +22,29 @@ export async function hashPin(pin: string, salt: Uint8Array): Promise<string> {
   return b64(bits);
 }
 
+// The saved sign-in is encrypted with a key derived from the cashier's PIN, so another
+// person at the till can't lift it from browser storage without knowing the PIN.
+const keys = new Map<string, CryptoKey>();
+async function pinKey(pin: string, salt: Uint8Array): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+  const enc = new Uint8Array([...salt, ...new TextEncoder().encode("session")]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc as BufferSource, iterations: ITERATIONS, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function seal(key: CryptoKey, text: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, key, new TextEncoder().encode(text));
+  return { iv: b64(iv), session: b64(ct) };
+}
+async function open(key: CryptoKey, e: Entry): Promise<string> {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(e.iv!) as BufferSource }, key, unb64(e.session) as BufferSource);
+  return new TextDecoder().decode(pt);
+}
+
 async function all(): Promise<Entry[]> {
-  const list = (await idbGet<Entry[]>(KEY).catch(() => undefined)) ?? [];
+  // Drop older entries that kept the sign-in unencrypted; those cashiers sign in online once more.
+  const raw = (await idbGet<Entry[]>(KEY).catch(() => undefined)) ?? [];
+  const list = raw.filter((e) => !!e.iv);
+  if (list.length !== raw.length) await save(list);
   // Older saved PINs had no confirmation time: start their offline window now.
   if (list.some((e) => !e.verifiedAt)) { const t = Date.now(); list.forEach((e) => { e.verifiedAt ??= t; }); await save(list); }
   return list;
@@ -33,7 +54,10 @@ async function save(list: Entry[]) { await idbSet(KEY, list); }
 /** Call after a successful online PIN sign-in. */
 export async function rememberPin(username: string, pin: string, userId: string, session: unknown, aliases: string[] = []) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const entry: Entry = { username: norm(username), aliases: aliases.map(norm).filter(Boolean), userId, salt: b64(salt), hash: await hashPin(pin, salt), session: JSON.stringify(session), tries: 0, lockedUntil: 0, verifiedAt: Date.now() };
+  const entry: Entry = { username: norm(username), aliases: aliases.map(norm).filter(Boolean), userId, salt: b64(salt), hash: await hashPin(pin, salt), session: "", tries: 0, lockedUntil: 0, verifiedAt: Date.now() };
+  const key = await pinKey(pin, salt);
+  Object.assign(entry, await seal(key, JSON.stringify(session)));
+  keys.set(userId, key);
   const list = (await all()).filter((e) => e.username !== entry.username && e.userId !== userId);
   await save([...list, entry]);
 }
@@ -42,8 +66,9 @@ export async function rememberPin(username: string, pin: string, userId: string,
 export async function refreshSavedSession(userId: string, session: unknown) {
   const list = await all();
   const e = list.find((x) => x.userId === userId);
-  if (!e) return;
-  e.session = JSON.stringify(session);
+  const key = keys.get(userId);
+  if (!e || !key) return;
+  Object.assign(e, await seal(key, JSON.stringify(session)));
   await save(list);
 }
 
@@ -90,8 +115,13 @@ export async function checkOfflinePin(username: string, pin: string, now = Date.
   }
   if (e.lockedUntil > now) return { ok: false, reason: "Too many wrong PINs. Try again in 5 minutes." };
   const good = (await hashPin(pin, unb64(e.salt))) === e.hash;
-  if (good) { e.tries = 0; e.lockedUntil = 0; }
+  let session = "";
+  if (good) {
+    e.tries = 0; e.lockedUntil = 0;
+    try { const key = await pinKey(pin, unb64(e.salt)); session = await open(key, e); keys.set(e.userId, key); }
+    catch { await save(list.filter((x) => x !== e)); return { ok: false, reason: "Saved sign-in unavailable. Connect to the internet to sign in again." }; }
+  }
   else { e.tries += 1; if (e.tries >= MAX_TRIES) { e.tries = 0; e.lockedUntil = now + LOCK_MS; } }
   await save(list);
-  return good ? { ok: true, session: e.session } : { ok: false, reason: "Wrong username or PIN" };
+  return good ? { ok: true, session } : { ok: false, reason: "Wrong username or PIN" };
 }

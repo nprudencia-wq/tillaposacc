@@ -23,6 +23,13 @@ describe("offline till PIN", () => {
     expect((await checkOfflinePin("tendai", "9999")).ok).toBe(false);
   });
 
+  it("keeps the saved sign-in unreadable without the PIN", async () => {
+    await rememberPin("tendai", "1234", "u1", { access_token: "secret-token-xyz", user: { id: "u1" } });
+    expect(JSON.stringify([...store.values()])).not.toContain("secret-token-xyz");
+    const r = await checkOfflinePin("tendai", "1234");
+    expect(r.ok && r.session).toContain("secret-token-xyz");
+  });
+
   it("refuses someone who has never signed in on this device", async () => {
     expect((await checkOfflinePin("stranger", "1234")).ok).toBe(false);
   });

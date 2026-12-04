@@ -3836,6 +3836,10 @@ export type Database = {
         }
         Returns: string
       }
+      subscription_locked_since: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       subscription_state: { Args: Record<PropertyKey, never>; Returns: string }
       transfer_stock: {
         Args: { p_from: string; p_items: Json; p_note: string; p_to: string }
