@@ -59,7 +59,7 @@ function Gateway() {
             <c.icon className="mb-4 h-7 w-7 text-sidebar-primary" />
             <h2 className="text-lg font-semibold">{c.t}</h2>
             <p className="mt-1 flex-1 text-sm opacity-70">{c.d}</p>
-            <Button asChild className="mt-5 border border-sidebar-primary bg-primary text-primary-foreground hover:bg-primary-hover"><Link to={c.to}>{c.cta}</Link></Button>
+            <Button asChild variant="gold" className="mt-5"><Link to={c.to}>{c.cta}</Link></Button>
           </div>
         ))}
       </div>
