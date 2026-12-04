@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: npm install
+      - run: rm -f package-lock.json && npm install --legacy-peer-deps
       - name: Patch seroval browser export for Rolldown
         run: |
           node -e '
