@@ -15,7 +15,7 @@
   },
   "overrides": {
     "rolldown": "1.2.1",
-    "seroval": "1.7.9",
+    "seroval": "1.4.9",
     "source-map-js": "1.2.2",
     "js-yaml": "4.3.2"
   },
@@ -84,7 +84,7 @@
     "vite-tsconfig-paths": "^6.0.2",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.6.7" },
-  "devDependencies": {"vite-plugin-pwa": "^0.21.1",
+  "devDependencies": {
     "@capacitor/cli": "^8.6.2",
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "2.28.0",
