@@ -15,7 +15,7 @@
   },
   "overrides": {
     "rolldown": "1.2.1",
-    "seroval": "1.4.9",
+    "seroval": "1.8.2",
     "source-map-js": "1.2.2",
     "js-yaml": "4.3.2"
   },
