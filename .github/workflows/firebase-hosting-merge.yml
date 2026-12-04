@@ -16,4 +16,31 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Set Firebase public dir to actual build output
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            function findIndex(dir) {
+              if (!fs.existsSync(dir)) return null;
+              if (fs.existsSync(path.join(dir, "index.html"))) return dir;
+              for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (e.isDirectory() && e.name !== "node_modules" && e.name !== ".git") {
+                  const found = findIndex(path.join(dir, e.name));
+                  if (found) return found;
+                }
+              }
+              return null;
+            }
+            const found = findIndex(".output") || findIndex("dist") || "dist";
+            console.log("Using Firebase public dir:", found);
+            const cfg = {
+              hosting: {
+                public: found,
+                ignore: ["firebase.json", "**/.*", "**/node_modules/**"],
+                rewrites: [{ source: "**", destination: "/index.html" }]
+              }
+            };
+            fs.writeFileSync("firebase.json", JSON.stringify(cfg, null, 2));
+          '
       - run: npx firebase-tools deploy --only hosting --project project-0c3df959-6692-4269-a18 --token "${{ secrets.FIREBASE_TOKEN }}"
