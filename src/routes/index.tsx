@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ScanBarcode, LayoutDashboard, WifiOff, Package, Users, Check, BookOpen } from "lucide-react";
+import { ArrowRight, ScanBarcode, LayoutDashboard, WifiOff, Package, Users, Check, BookOpen, Play } from "lucide-react";
 import retailCounter from "@/assets/tilla-retail-counter.webp";
 import { HomeLayout, homePages } from "@/components/home/HomeLayout";
 
@@ -38,6 +38,7 @@ function Index() {
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               <Button asChild variant="gold" className="home-launch h-auto min-h-28 justify-start whitespace-normal rounded-lg p-5"><Link to="/till"><span className="flex w-full flex-col items-start gap-4"><ScanBarcode className="h-9 w-9" /><span className="flex w-full items-center justify-between gap-3 text-2xl font-bold">Till / POS<ArrowRight className="h-5 w-5 shrink-0" /></span></span></Link></Button>
               <Button asChild variant="secondary" className="home-launch h-auto min-h-28 justify-start whitespace-normal rounded-lg p-6"><Link to="/auth"><span className="flex w-full flex-col items-start gap-4"><LayoutDashboard className="h-9 w-9" /><span className="flex w-full items-center justify-between gap-3 text-2xl font-bold">Back Office<ArrowRight className="h-5 w-5 shrink-0" /></span></span></Link></Button>
+              <Button asChild variant="secondary" className="home-launch col-span-2 h-auto min-h-14 justify-start whitespace-normal rounded-lg px-5 py-4"><Link to="/demo"><span className="flex w-full items-center justify-between gap-3"><span className="flex items-center gap-3 text-base font-bold"><Play className="size-6" />Try the live demo — no login</span><ArrowRight className="h-5 w-5 shrink-0" /></span></Link></Button>
             </div>
             <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-sidebar-foreground/80"><span className="flex items-center gap-2"><Check className="size-4 text-sidebar-primary" />14-day free trial</span><span className="flex items-center gap-2"><Check className="size-4 text-sidebar-primary" />USD · ZiG · Rand</span></p>
           </div>

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AccountingCreditRouteImport } from './routes/accounting-credit'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as ManualRouteImport } from './routes/manual'
@@ -66,6 +67,11 @@ const AccountingCreditRoute = AccountingCreditRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FeaturesRoute = FeaturesRouteImport.update({
@@ -251,6 +257,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/accounting-credit': typeof AccountingCreditRoute
   '/auth': typeof AuthRoute
+  '/demo': typeof DemoRoute
   '/features': typeof FeaturesRoute
   '/how-it-works': typeof HowItWorksRoute
   '/manual': typeof ManualRoute
@@ -291,6 +298,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/accounting-credit': typeof AccountingCreditRoute
   '/auth': typeof AuthRoute
+  '/demo': typeof DemoRoute
   '/features': typeof FeaturesRoute
   '/how-it-works': typeof HowItWorksRoute
   '/manual': typeof ManualRoute
@@ -333,6 +341,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/accounting-credit': typeof AccountingCreditRoute
   '/auth': typeof AuthRoute
+  '/demo': typeof DemoRoute
   '/features': typeof FeaturesRoute
   '/how-it-works': typeof HowItWorksRoute
   '/manual': typeof ManualRoute
@@ -375,6 +384,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accounting-credit'
     | '/auth'
+    | '/demo'
     | '/features'
     | '/how-it-works'
     | '/manual'
@@ -415,6 +425,7 @@ export interface FileRouteTypes {
     | '/'
     | '/accounting-credit'
     | '/auth'
+    | '/demo'
     | '/features'
     | '/how-it-works'
     | '/manual'
@@ -456,6 +467,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/accounting-credit'
     | '/auth'
+    | '/demo'
     | '/features'
     | '/how-it-works'
     | '/manual'
@@ -498,6 +510,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AccountingCreditRoute: typeof AccountingCreditRoute
   AuthRoute: typeof AuthRoute
+  DemoRoute: typeof DemoRoute
   FeaturesRoute: typeof FeaturesRoute
   HowItWorksRoute: typeof HowItWorksRoute
   ManualRoute: typeof ManualRoute
@@ -537,6 +550,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/features': {
@@ -853,6 +873,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AccountingCreditRoute: AccountingCreditRoute,
   AuthRoute: AuthRoute,
+  DemoRoute: DemoRoute,
   FeaturesRoute: FeaturesRoute,
   HowItWorksRoute: HowItWorksRoute,
   ManualRoute: ManualRoute,

@@ -21,6 +21,7 @@ import { getShopLabel } from "@/lib/till-pairing";
 import { getDeviceName } from "@/lib/device-name";
 import { workspaceDestination } from "@/lib/workspace";
 import { PasswordRecoveryDialog } from "@/components/PasswordRecoveryDialog";
+import { Play } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -247,7 +248,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
             </form>
           )}
         </div>
-        {tillOnly && <Button asChild variant="ghost" className="mt-4"><Link to="/auth">Back Office sign in</Link></Button>}
+        <div className="mt-4 flex flex-col items-center">{tillOnly && <Button asChild variant="ghost"><Link to="/auth">Back Office sign in</Link></Button>}<Button asChild variant="ghost"><Link to="/demo"><Play />Try live demo — no login</Link></Button></div>
       </main>
       {forgotPassword && <PasswordRecoveryDialog email={email} onClose={() => setForgotPassword(false)} />}
     </div>
