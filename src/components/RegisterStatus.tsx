@@ -9,7 +9,7 @@ import { pendingCashMovements } from "@/lib/offline-cash";
 import { pendingRepayments } from "@/lib/offline-credit";
 import { readPendingSettlements } from "@/lib/settlement-queue";
 import { internetAvailable } from "@/lib/connectivity";
-import { HEARTBEAT_INTERVAL_MS, APP_VERSION, readRegister, saveRegister, clearRegister, deviceId, pickDefaultRegister, slotFree, type RegisterId, type RegisterIdentity, type RegisterSlot } from "@/lib/register";
+import { HEARTBEAT_INTERVAL_MS, APP_VERSION, readRegister, saveRegister, clearRegister, deviceId, pickDefaultRegister, slotFree, canResumeTill, isRegisterId, type ShiftRegisterBinding, type RegisterId, type RegisterIdentity, type RegisterSlot } from "@/lib/register";
 import { logSystemError, registerEventCount } from "@/lib/register-events";
 import { hardwareStatus } from "@/lib/hardware";
 
@@ -23,8 +23,10 @@ function useIdentity() {
   }, [me?.storeId]);
   return { me, identity };
 }
-export function RegisterGate({ children, allowSwitch = false }: { children: ReactNode; allowSwitch?: boolean }) {
+export function RegisterGate({ children, allowSwitch = false, activeShift }: { children: ReactNode; allowSwitch?: boolean; activeShift?: ShiftRegisterBinding }) {
   const { me, identity } = useIdentity();
+  const resuming = !!me && canResumeTill(activeShift, me.id, me.storeId);
+  const shiftRegister = resuming && isRegisterId(activeShift?.device_name) ? activeShift.device_name : null;
   const [slots, setSlots] = useState<RegisterSlot[] | null>(null);
   const [selected, setSelected] = useState<RegisterId | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,8 +41,31 @@ export function RegisterGate({ children, allowSwitch = false }: { children: Reac
     // Another device took over this register after our shift closed: forget it here.
     if (me?.storeId && identity && !rows.find((r) => r.register_id === identity.registerId)?.assigned_here) clearRegister(me.storeId);
   };
-  useEffect(() => { if (me?.storeId && (allowSwitch || !identity)) void load(); }, [me?.storeId, identity?.registerId, allowSwitch]);
+  useEffect(() => { if (!resuming && me?.storeId && (allowSwitch || !identity)) void load(); }, [me?.storeId, identity?.registerId, allowSwitch, resuming]);
+  useEffect(() => {
+    if (!resuming || !me) return;
+    const id = deviceId();
+    const saved = readRegister(me.storeId);
+    if (saved?.registerId === shiftRegister && saved.deviceId === id) return;
+    // Never tag this shift's sales with a different saved register.
+    if (saved) clearRegister(me.storeId);
+    if (!shiftRegister || !internetAvailable()) return;
+    let cancelled = false;
+    // Recover a missing local selection only for a register already assigned
+    // to this physical device. Never take over another device's open drawer.
+    void (async () => {
+      const { data, error } = await supabase.rpc("register_availability", { p_device_id: id });
+      if (cancelled || error || !data) return;
+      const rows = data as RegisterSlot[];
+      if (rows.some((slot) => slot.register_id === shiftRegister && slot.assigned_here)) {
+        saveRegister(me.storeId, { registerId: shiftRegister, deviceId: id });
+      }
+    })().catch((error) => { if (!cancelled) logSystemError("sync", error); });
+    return () => { cancelled = true; };
+  }, [resuming, activeShift?.cashier_id, shiftRegister, me?.id, me?.storeId]);
   if (!me) return <p className="p-6 text-muted-foreground">Loading register…</p>;
+  // The authenticated shift, not a device-local picker choice, controls access.
+  if (resuming) return <>{children}</>;
   if (identity && !picking) return <>
     {allowSwitch && <div className="flex items-center justify-center gap-2 pt-4 text-sm text-muted-foreground">
       <Monitor className="h-4 w-4" />This till is <b className="text-foreground">{identity.registerId}</b>

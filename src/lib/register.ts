@@ -4,6 +4,14 @@ export const SYNC_INTERVAL_MS = 5_000;
 export const HEARTBEAT_INTERVAL_MS = 300_000;
 export const APP_VERSION = "2026.11.registers.1";
 export type RegisterIdentity = { registerId: RegisterId; deviceId: string };
+export type ShiftRegisterBinding = {
+  cashier_id: string; status: string; device_name?: string | null | undefined; store_id?: string | null;
+};
+/** Only the signed-in cashier's open shift may bypass register selection. */
+export function canResumeTill(shift: ShiftRegisterBinding | null | undefined, cashierId: string, storeId: string) {
+  return !!shift && shift.status === "open" && shift.cashier_id === cashierId
+    && (!shift.store_id || shift.store_id === storeId);
+}
 export function isRegisterId(value: unknown): value is RegisterId {
   return REGISTER_IDS.some((id) => id === value);
 }

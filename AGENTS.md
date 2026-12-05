@@ -40,4 +40,6 @@
 
 - Public pages share HomeLayout. Why: consistent navigation.
 
+- POS passes the authenticated open shift to RegisterGate to bypass selection; missing register identity is restored only when availability confirms the same device, never by taking over another device. Why: returning cashiers must reach their till without weakening drawer ownership or historical upload claims.
+
 - AI chat (sales + staff help) goes through /api/public/chat with the system prompt built from src/lib/chatbot/prompts.ts and the manual content; staff mode verifies the session token. Why: one bounded server endpoint keeps prompts and keys off the browser.
