@@ -29,15 +29,6 @@ export default defineConfig({
         manifest: false,
         devOptions: { enabled: false },
         workbox: {
-          // ...keep everything else below this line unchanged
-
-        strategies: "generateSW",
-        registerType: "autoUpdate",
-        injectRegister: null,
-        filename: "sw.js",
-        manifest: false,
-        devOptions: { enabled: false },
-        workbox: {
           clientsClaim: true,
           skipWaiting: true,
           globPatterns: ["**/*.{js,css,ico,png,webp,svg,woff2,webmanifest}"],
@@ -47,7 +38,14 @@ export default defineConfig({
           modifyURLPrefix: { "client/": "" },
           runtimeCaching: [
             {
-              urlPattern: ({ request, url, sameOrigin }) => sameOrigin && request.method === "GET" && !url.pathname.startsWith("/~oauth") && (request.mode === "navigate" || url.pathname === "/auth" || url.pathname === "/pos" || url.pathname === "/till"),
+              urlPattern: ({ request, url, sameOrigin }) =>
+                sameOrigin &&
+                request.method === "GET" &&
+                !url.pathname.startsWith("/~oauth") &&
+                (request.mode === "navigate" ||
+                  url.pathname === "/auth" ||
+                  url.pathname === "/pos" ||
+                  url.pathname === "/till"),
               handler: "NetworkFirst",
               options: {
                 cacheName: "pages",
@@ -59,7 +57,9 @@ export default defineConfig({
                     handlerDidError: async () => {
                       const c = await caches.open("pages");
                       for (const path of ["/pos", "/till", "/auth", "/"]) {
-                        const hit = await c.match(new URL(path, self.location.origin).href, { ignoreSearch: true });
+                        const hit = await c.match(new URL(path, self.location.origin).href, {
+                          ignoreSearch: true,
+                        });
                         if (hit) return hit;
                       }
                       return undefined;
@@ -69,12 +69,14 @@ export default defineConfig({
               },
             },
             {
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/[^/]+-[\w-]+\.(?:js|css|woff2|png|webp|svg)$/.test(url.pathname),
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /\/assets\/[^/]+-[\w-]+\.(?:js|css|woff2|png|webp|svg)$/.test(url.pathname),
               handler: "CacheFirst",
               options: { cacheName: "assets", expiration: { maxEntries: 200 } },
             },
             {
-              urlPattern: ({ url }) => url.origin === "https://fonts.googleapis.com" || url.origin === "https://fonts.gstatic.com",
+              urlPattern: ({ url }) =>
+                url.origin === "https://googleapis.com" || url.origin === "https://gstatic.com",
               handler: "StaleWhileRevalidate",
               options: { cacheName: "fonts" },
             },
