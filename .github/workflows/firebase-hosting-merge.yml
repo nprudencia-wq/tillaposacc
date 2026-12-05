@@ -11,7 +11,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run:       - run: npm run build
+      - run: rm -f package-lock.json && npm install --legacy-peer-deps
+      - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
@@ -28,7 +29,14 @@ jobs:
               for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
                 if (e.isDirectory() && e.name !== "node_modules" && e.name !== ".git") {
                   const found = findIndex(path.join(dir, e.name));
-                              const cfg = {
+                  if (found) return found;
+                }
+              }
+              return null;
+            }
+            const found = findIndex(".output") || findIndex("dist") || "dist";
+            console.log("Using Firebase public dir:", found);
+            const cfg = {
               hosting: {
                 public: found,
                 ignore: ["firebase.json", "**/.*", "**/node_modules/**"],
@@ -42,15 +50,6 @@ jobs:
                     headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]
                   }
                 ],
-                rewrites: [{ source: "**", destination: "/index.html" }]
-              }
-            };
-
-            console.log("Using Firebase public dir:", found);
-            const cfg = {
-              hosting: {
-                public: found,
-                ignore: ["firebase.json", "**/.*", "**/node_modules/**"],
                 rewrites: [{ source: "**", destination: "/index.html" }]
               }
             };
