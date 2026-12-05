@@ -11,11 +11,12 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: rm -f package-lock.json && npm install --legacy-peer-deps
-      - run: npm run build
+      - run:       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Set Firebase public dir to actual build output
         run: |
           node -e '
