@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "public": "dist",
+    "public": "dist/client",
     "ignore": [
       "firebase.json",
       "**/.*",
@@ -23,7 +23,7 @@
     ],
     "rewrites": [
       {
-        "source": "!/@(sw.js|workbox-*.js|manifest.webmanifest)",
+        "source": "**",
         "destination": "/index.html"
       }
     ]
