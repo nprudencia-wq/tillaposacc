@@ -12,6 +12,8 @@ export default defineConfig({
     // Only export visitor-independent HTML; never snapshot private shop pages.
     pages: [{ path: "/" }],
     prerender: { enabled: true, autoStaticPathsDiscovery: false },
+    // Use a clean client render rather than hydrating potentially stale HTML.
+    client: { entry: "main" },
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
