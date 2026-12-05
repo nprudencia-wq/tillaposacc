@@ -27,12 +27,24 @@ jobs:
               for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
                 if (e.isDirectory() && e.name !== "node_modules" && e.name !== ".git") {
                   const found = findIndex(path.join(dir, e.name));
-                  if (found) return found;
-                }
+                              const cfg = {
+              hosting: {
+                public: found,
+                ignore: ["firebase.json", "**/.*", "**/node_modules/**"],
+                headers: [
+                  {
+                    source: "/**",
+                    headers: [{ key: "Cache-Control", value: "no-cache" }]
+                  },
+                  {
+                    source: "/assets/**",
+                    headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]
+                  }
+                ],
+                rewrites: [{ source: "**", destination: "/index.html" }]
               }
-              return null;
-            }
-            const found = findIndex(".output") || findIndex("dist") || "dist";
+            };
+
             console.log("Using Firebase public dir:", found);
             const cfg = {
               hosting: {
