@@ -12,7 +12,9 @@ jobs:
         with:
           node-version: 22
       - run: rm -f package-lock.json && npm install --legacy-peer-deps
-      - run: npm run build
+      - run: |
+          npx --yes @tanstack/router-cli generate || true
+          npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
