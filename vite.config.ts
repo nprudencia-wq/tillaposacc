@@ -28,6 +28,9 @@ export default defineConfig({
         filename: "sw.js",
         manifest: false,
         devOptions: { enabled: false },
+        integration: {
+          closeBundleOrder: "pre",
+        },
         workbox: {
           clientsClaim: true,
           skipWaiting: true,
