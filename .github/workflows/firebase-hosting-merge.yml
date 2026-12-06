@@ -12,21 +12,20 @@ jobs:
         with:
           node-version: 22
       - run: rm -f package-lock.json && npm install --legacy-peer-deps
-      - name: Ensure TanStack Start route crawler runs before build
+      - name: Inspect and patch TanStack Start route crawler
         run: |
           node -e '
             const fs = require("fs");
             const file = "node_modules/@tanstack/start-plugin-core/dist/esm/vite/start-router-plugin/plugin.js";
-            if (fs.existsSync(file)) {
-              let code = fs.readFileSync(file, "utf8");
-              if (code.includes("Crawling result not available")) {
-                code = code.replace(
-                  /if\s*\(!crawlingResult\)\s*\{[\s\S]*?Crawling result not available[\s\S]*?\}/,
-                  "if (!crawlingResult) { await generator.run(); crawlingResult = generator.crawlingResult; }"
-                );
-                fs.writeFileSync(file, code);
-                console.log("Patched @tanstack/start-plugin-core route crawler fallback.");
-              }
+            let code = fs.readFileSync(file, "utf8");
+            console.log("--- plugin.js lines 1-85 ---");
+            console.log(code.split("\n").slice(0, 85).map((l, i) => `${i + 1}: ${l}`).join("\n"));
+            if (code.includes("Crawling result not available")) {
+              code = code.replace(
+                /if\s*\((![a-zA-Z0-9_.$]+)\)\s*\{\s*throw new Error\(["\x27]Crawling result not available["\x27]\);?\s*\}/,
+                "if ($1) { await generator.run(); }"
+              );
+              fs.writeFileSync(file, code);
             }
           '
       - run: npm run build
