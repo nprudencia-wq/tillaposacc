@@ -102,7 +102,6 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
     }
     return me;
   }
-
   async function submit(e?: React.FormEvent) {
     e?.preventDefault();
     if (busy) return;
@@ -120,7 +119,12 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
         setInternetAvailable(false);
         await qc.cancelQueries();
         qc.clear();
-             } else if (mode === "pin") {
+        navigate({ to: "/pos", replace: true });
+      };
+      if (mode === "pin" && (!navigator.onLine || !internetAvailable())) {
+        await offlineUnlock();
+        return;
+      } else if (mode === "pin") {
         let session: Session;
         try {
           const { data: fnData, error: fnErr } = await withTimeout(
@@ -145,7 +149,12 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
         void supabase.rpc("log_event", { p_action: "pin_login" });
         navigate({ to: workspaceDestination(tillOnly, !!me?.backOffice), replace: true });
       } else if (mode === "in") {
-
+        const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail(email), password });
+        if (error) throw new Error(/invalid/i.test(error.message) ? "Wrong username or password" : error.message);
+        if (!data.session) throw new Error("Couldn't save your sign-in. Try again.");
+        await prepareSession(data.session);
+        void supabase.rpc("log_event", { p_action: "login" });
+        setActivation(data.session);
         const v = { session };
         if (activation && v.session.user.id !== activation.user.id) throw new Error("Use the PIN for the account you just signed in with.");
         const me = await prepareSession(v.session, pin);
