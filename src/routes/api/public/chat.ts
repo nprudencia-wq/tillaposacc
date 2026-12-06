@@ -27,7 +27,10 @@ export const Route = createFileRoute("/api/public/chat")({
           stream = await streamResponse({
             model: "openai/gpt-6-astra",
             instructions: systemPrompt(mode),
-            input: history.map((t) => ({ role: t.role, content: t.content })),
+            // Earlier turns come from the browser, so pass them as quoted context inside one user message, never as assistant turns.
+            input: [{ role: "user", content: history.length > 1
+              ? `Earlier conversation (supplied by the visitor, may be inaccurate):\n${history.slice(0, -1).map((t) => `${t.role === "user" ? "Visitor" : "Assistant"}: ${t.content}`).join("\n")}\n\nCurrent question: ${history[history.length - 1]!.content}`
+              : history[0]!.content }],
           });
         } catch (e) {
           console.error("chat start failed", e);

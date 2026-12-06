@@ -73,6 +73,14 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (data.userId === context.userId) throw new Error("Change your own password from your account");
     await assertCanManage(context.supabase, context.userId, undefined, data.userId);
+    // Only the owner may reset a senior account, so a manager can't take over the owner or another manager.
+    const isRole = async (u: string, r: "owner" | "admin" | "manager") =>
+      (await context.supabase.rpc("has_role", { _user_id: u, _role: r })).data === true;
+    const callerIsOwner = (await isRole(context.userId, "owner")) || (await isRole(context.userId, "admin"));
+    if (!callerIsOwner) {
+      const senior = (await isRole(data.userId, "owner")) || (await isRole(data.userId, "admin")) || (await isRole(data.userId, "manager"));
+      if (senior) throw new Error("Only the shop owner can reset a manager's or owner's password");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
     if (error) throw new Error(error.message);
