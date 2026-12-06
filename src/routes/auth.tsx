@@ -120,16 +120,17 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
         setInternetAvailable(false);
         await qc.cancelQueries();
         qc.clear();
-        navigate({ to: "/pos", replace: true });
-      };
-      if (mode === "pin" && (!navigator.onLine || !internetAvailable())) {
-        await offlineUnlock();
-        return;
-      } else if (mode === "pin") {
+             } else if (mode === "pin") {
         let session: Session;
         try {
-          const { tokenHash } = await withTimeout(pinFn({ data: { username: email, pin } }));
-          const { data: v, error } = await withTimeout(supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }));
+          const { data: fnData, error: fnErr } = await withTimeout(
+            supabase.functions.invoke("pin-login", { body: { username: email, pin } })
+          );
+          if (fnErr && isNetworkError(fnErr)) throw fnErr;
+          if (fnErr || !fnData?.tokenHash) throw new Error("Wrong username or PIN");
+          const { data: v, error } = await withTimeout(
+            supabase.auth.verifyOtp({ token_hash: fnData.tokenHash, type: "magiclink" })
+          );
           if (error && isNetworkError(error)) throw error;
           if (error || !v.session) throw new Error("Couldn't sign in, try your password");
           session = v.session;
@@ -138,6 +139,13 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
           if (isNetworkError(err)) { await offlineUnlock(); return; }
           throw err;
         }
+        const v = { session };
+        if (activation && v.session.user.id !== activation.user.id) throw new Error("Use the PIN for the account you just signed in with.");
+        const me = await prepareSession(v.session, pin);
+        void supabase.rpc("log_event", { p_action: "pin_login" });
+        navigate({ to: workspaceDestination(tillOnly, !!me?.backOffice), replace: true });
+      } else if (mode === "in") {
+
         const v = { session };
         if (activation && v.session.user.id !== activation.user.id) throw new Error("Use the PIN for the account you just signed in with.");
         const me = await prepareSession(v.session, pin);
