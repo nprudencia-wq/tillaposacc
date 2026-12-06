@@ -12,9 +12,24 @@ jobs:
         with:
           node-version: 22
       - run: rm -f package-lock.json && npm install --legacy-peer-deps
-      - run: |
-          npx --yes @tanstack/router-cli generate || true
-          npm run build
+      - name: Ensure TanStack Start route crawler runs before build
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "node_modules/@tanstack/start-plugin-core/dist/esm/vite/start-router-plugin/plugin.js";
+            if (fs.existsSync(file)) {
+              let code = fs.readFileSync(file, "utf8");
+              if (code.includes("Crawling result not available")) {
+                code = code.replace(
+                  /if\s*\(!crawlingResult\)\s*\{[\s\S]*?Crawling result not available[\s\S]*?\}/,
+                  "if (!crawlingResult) { await generator.run(); crawlingResult = generator.crawlingResult; }"
+                );
+                fs.writeFileSync(file, code);
+                console.log("Patched @tanstack/start-plugin-core route crawler fallback.");
+              }
+            }
+          '
+      - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
