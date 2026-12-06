@@ -41,7 +41,16 @@ export const Route = createFileRoute("/auth")({
 function clearFailedAuthParams() {
   if (typeof window === "undefined") return;
   const { search, hash, pathname } = window.location;
-  if (/[?&](code|error)=/.test(search) || /error=/.test(hash)) window.history.replaceState({}, "", pathname);
+  if (/[?&](code|error|error_description)=/.test(search) || /(^#|&)(error|code|error_description)=/.test(hash)) window.history.replaceState({}, "", pathname);
+}
+
+// Wi-Fi without internet can leave requests hanging; give up quickly so the till falls back to its saved PIN.
+const NETWORK_WAIT_MS = 3500;
+function withTimeout<T>(p: Promise<T>, ms = NETWORK_WAIT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("Network request timed out")), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
 }
 
 export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
@@ -66,7 +75,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
   };
 
   useEffect(() => {
-    if (/error=/.test(window.location.hash + window.location.search)) clearFailedAuthParams();
+    clearFailedAuthParams();
   }, []);
 
   useEffect(() => {
@@ -117,19 +126,19 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
         await offlineUnlock();
         return;
       } else if (mode === "pin") {
-        let tokenHash: string;
+        let session: Session;
         try {
-          ({ tokenHash } = await Promise.race([
-            pinFn({ data: { username: email, pin } }),
-            new Promise<never>((_, rej) => setTimeout(() => rej(new Error("Failed to fetch")), 8000)),
-          ]));
+          const { tokenHash } = await withTimeout(pinFn({ data: { username: email, pin } }));
+          const { data: v, error } = await withTimeout(supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }));
+          if (error && isNetworkError(error)) throw error;
+          if (error || !v.session) throw new Error("Couldn't sign in, try your password");
+          session = v.session;
         } catch (err) {
           // Wi-Fi with no internet still reports "online": fall back to this till's saved PIN.
           if (isNetworkError(err)) { await offlineUnlock(); return; }
           throw err;
         }
-        const { data: v, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
-        if (error || !v.session) throw new Error("Couldn't sign in, try your password");
+        const v = { session };
         if (activation && v.session.user.id !== activation.user.id) throw new Error("Use the PIN for the account you just signed in with.");
         const me = await prepareSession(v.session, pin);
         void supabase.rpc("log_event", { p_action: "pin_login" });
