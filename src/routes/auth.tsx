@@ -37,6 +37,13 @@ export const Route = createFileRoute("/auth")({
   component: () => <AuthPage />,
 });
 
+// A failed sign-in link leaves ?code= or #error= behind; drop it so the page doesn't retry it on every load.
+function clearFailedAuthParams() {
+  if (typeof window === "undefined") return;
+  const { search, hash, pathname } = window.location;
+  if (/[?&](code|error)=/.test(search) || /error=/.test(hash)) window.history.replaceState({}, "", pathname);
+}
+
 export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"in" | "pin">(tillOnly ? "pin" : "in");
@@ -57,6 +64,10 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
     const list = [n, ...recent.filter((x) => x !== n)].slice(0, 8);
     localStorage.setItem("tilla-recent-users", JSON.stringify(list));
   };
+
+  useEffect(() => {
+    if (/error=/.test(window.location.hash + window.location.search)) clearFailedAuthParams();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -137,6 +148,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
     } catch (err) {
       toast.error((err as Error).message);
       if (mode === "pin") setPin("");
+      clearFailedAuthParams();
     } finally {
       setBusy(false);
     }

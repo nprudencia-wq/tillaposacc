@@ -38,12 +38,17 @@ export default defineConfig({
           modifyURLPrefix: { "client/": "" },
           runtimeCaching: [
             {
+              // Sign-in and data calls must always reach the backend, never a saved copy.
+              urlPattern: ({ url }) => url.hostname.endsWith(".supabase.co"),
+              handler: "NetworkOnly",
+            },
+            {
               urlPattern: ({ request, url, sameOrigin }) =>
                 sameOrigin &&
                 request.method === "GET" &&
                 !url.pathname.startsWith("/~oauth") &&
+                !url.pathname.startsWith("/auth") &&
                 (request.mode === "navigate" ||
-                  url.pathname === "/auth" ||
                   url.pathname === "/pos" ||
                   url.pathname === "/till"),
               handler: "NetworkFirst",
@@ -56,7 +61,7 @@ export default defineConfig({
                     // Cold launch with no internet: serve any saved app page (till first) instead of the browser offline screen.
                     handlerDidError: async () => {
                       const c = await caches.open("pages");
-                      for (const path of ["/pos", "/till", "/auth", "/"]) {
+                      for (const path of ["/pos", "/till", "/"]) {
                         const hit = await c.match(new URL(path, self.location.origin).href, {
                           ignoreSearch: true,
                         });
