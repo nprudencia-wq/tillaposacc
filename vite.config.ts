@@ -3,6 +3,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
+import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig(() => {
   const isPwaSubBuild = process.env["VITE_PWA_SUBBUILD"] === "1";
@@ -10,6 +11,7 @@ export default defineConfig(() => {
   return {
     plugins: [
       tsconfigPaths(),
+      tailwindcss(),
       ...(!isPwaSubBuild
         ? [
             tanstackStart({

@@ -80,3 +80,5 @@
 - [x] Offline shift close queues drawer counts and uploads after the shift opening and sales.
 - [x] Till PINs exactly 4 digits
 - [x] Loyalty points and promotions (Back Office page + till checkout)
+
+- [x] Restore original database connection file
