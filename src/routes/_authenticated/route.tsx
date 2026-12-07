@@ -16,6 +16,7 @@ import { useShopUpdates } from "@/hooks/use-shop-updates";
 import { RegisterStatus } from "@/components/RegisterStatus";
 import { Button } from "@/components/ui/button";
 import { workspaceSignIn } from "@/lib/workspace";
+import { withTimeout } from "@/lib/sign-in";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -90,11 +91,12 @@ function AppLayout() {
   });
 
   async function signOut() {
-    await supabase.rpc("log_event", { p_action: "logout" }).then(() => {}, () => {});
+    // Never let a slow connection stop a cashier locking the till.
+    await withTimeout(supabase.rpc("log_event", { p_action: "logout" }), 3000).then(() => {}, () => {});
     await qc.cancelQueries();
     qc.clear();
     clearDeviceSession();
-    await supabase.auth.signOut({ scope: "local" });
+    await withTimeout(supabase.auth.signOut({ scope: "local" }), 3000).catch(() => {});
     navigate({ to: workspaceSignIn(pathname), replace: true });
   }
 
