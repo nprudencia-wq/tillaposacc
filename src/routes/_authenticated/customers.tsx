@@ -39,14 +39,14 @@ function useLedger() {
       ]);
       const entries: Record<string, Entry[]> = {};
       const push = (id: string, e: Entry) => (entries[id] ??= []).push(e);
-      for (const p of (sp.data ?? []) as { amount: number; currency: string; exchange_rate: number; sales: { customer_id: string; created_at: string; exchange_rate: number; sale_number: string } }[]) {
+      for (const p of (sp.data ?? []) as unknown as { amount: number; currency: string; exchange_rate: number; sales: { customer_id: string; created_at: string; exchange_rate: number; sale_number: string } }[]) {
         const usd = Number(p.amount) / Number(p.exchange_rate);
         push(p.sales.customer_id, { date: p.sales.created_at, kind: "sale", ref: p.sales.sale_number, debit: Math.round(usd * 100) / 100, credit: 0, note: "Sale on account" });
       }
       for (const p of pays.data ?? []) {
         push(p.customer_id, { date: p.created_at, kind: "payment", ref: p.payment_number, debit: 0, credit: Number(p.amount), note: `Paid by ${methodLabel(p.method)}${p.currency === "ZiG" ? ` (ZiG ${Number(p.original_amount).toFixed(2)})` : ""}${p.reference ? ` · ${p.reference}` : ""}` });
       }
-      for (const r of (refs.data ?? []) as { amount: number; created_at: string; reason: string; sales: { customer_id: string; sale_number: string } }[]) {
+      for (const r of (refs.data ?? []) as unknown as { amount: number; created_at: string; reason: string; sales: { customer_id: string; sale_number: string } }[]) {
         push(r.sales.customer_id, { date: r.created_at, kind: "refund", ref: r.sales.sale_number, debit: 0, credit: Number(r.amount), note: `Return: ${r.reason}` });
       }
       for (const a of adjs.data ?? []) {

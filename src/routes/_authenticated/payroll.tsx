@@ -117,7 +117,7 @@ function PayRuns() {
       const lines = staff.flatMap((s) => {
         const pay = s.pay;
         if (!pay || Number(pay.basic_salary) + Number(pay.allowances) <= 0) return [];
-        const old = run?.lines.find((l) => l.user_id === s.id);
+        const old = run?.lines.find((l: Line) => l.user_id === s.id);
         const c = calcPay({ basic: Number(pay.basic_salary), allowances: Number(pay.allowances), bonus: old?.bonus ?? 0, advances: old?.advances ?? 0, nssaExempt: pay.nssa_exempt, payeExempt: pay.paye_exempt });
         return [{ run_id: runId, user_id: s.id, name: s.name, basic: Number(pay.basic_salary), allowances: Number(pay.allowances), bonus: old?.bonus ?? 0, ...c }];
       });
@@ -150,7 +150,7 @@ function PayRuns() {
   }
 
   const lines = run?.lines ?? [];
-  const sum = (k: keyof Line) => lines.reduce((a, l) => a + Number(l[k]), 0);
+  const sum = (k: keyof Line) => lines.reduce((a: number, l: Line) => a + Number(l[k]), 0);
   const draft = run?.status === "draft";
   return (
     <div className="mt-4 space-y-4">
@@ -166,7 +166,7 @@ function PayRuns() {
           <Table>
             <TableHeader><TableRow>{["Staff", "Basic", "Allowances", "Bonus", "Gross", "NSSA", "PAYE", "AIDS levy", "Advances", "Net pay", ""].map((h) => <TableHead key={h}>{h}</TableHead>)}</TableRow></TableHeader>
             <TableBody>
-              {lines.map((l) => (
+              {lines.map((l: Line) => (
                 <TableRow key={l.id}>
                   <TableCell className="font-medium">{l.name}</TableCell>
                   <TableCell className="tabular">{usd(l.basic)}</TableCell>

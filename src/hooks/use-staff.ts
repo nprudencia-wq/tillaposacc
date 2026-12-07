@@ -24,8 +24,9 @@ export async function fetchStaff() {
           const { data, error } = await networkRead(() => supabase.from("store_memberships").select("store_id").eq("user_id", u.id).single());
           if (error) throw error;
           if (!data?.store_id) throw new Error("No store membership found");
-          resolvedStore = data.store_id;
-          localStorage.setItem(`tilla-membership:${u.id}`, resolvedStore);
+          const sid = String(data.store_id);
+          resolvedStore = sid;
+          localStorage.setItem(`tilla-membership:${u.id}`, sid);
         } catch (error) { if (!isNetworkError(error) || !resolvedStore) throw error; }
       }
       if (!resolvedStore) throw new Error("Connect once to download your store account on this till.");
@@ -50,9 +51,9 @@ export async function fetchStaff() {
         id: user.id,
         storeId,
         email: user.email ?? "",
-        name: profile?.full_name || profile?.username || user.email || "",
+        name: String(profile?.full_name || profile?.username || user.email || ""),
         roles: list,
-        username: profile?.username ?? "",
+        username: String(profile?.username ?? ""),
         active: profile?.active !== false,
         canManageStock: can("manage_stock"),
         canRefund: can("refund"),

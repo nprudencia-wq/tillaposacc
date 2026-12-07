@@ -41,7 +41,7 @@ function GoodsReceivedPage() {
   });
   const supName = (id: string) => data?.suppliers.find((s) => s.id === id)?.name ?? "—";
   const total = (data?.grns ?? []).reduce((a, g) => a + Number(g.total), 0);
-  const units = (data?.grns ?? []).reduce((a, g) => a + g.grn_items.reduce((b, i) => b + Number(i.quantity), 0), 0);
+  const units = (data?.grns ?? []).reduce((a, g) => a + g.grn_items.reduce((b: number, i: { id: string; name: string; quantity: number; unit_cost: number; line_total: number }) => b + Number(i.quantity), 0), 0);
 
   return (
     <div className="mx-auto max-w-7xl p-4 lg:p-8">
@@ -82,7 +82,7 @@ function GoodsReceivedPage() {
                   <TableCell className="tabular text-right">{g.grn_items.length}</TableCell>
                   <TableCell className="tabular text-right font-semibold">{money(Number(g.total))}</TableCell>
                 </TableRow>
-                {expanded === g.id && g.grn_items.map((i) => (
+                {expanded === g.id && g.grn_items.map((i: { id: string; name: string; quantity: number; unit_cost: number; line_total: number }) => (
                   <TableRow key={i.id} className="bg-muted/40 text-sm">
                     <TableCell /><TableCell colSpan={3}>{i.name}</TableCell>
                     <TableCell className="tabular">{Number(i.quantity)} × {money(Number(i.unit_cost))}</TableCell>

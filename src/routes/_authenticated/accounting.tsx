@@ -391,7 +391,7 @@ function JournalTab({ accounts }: { accounts: GlAccount[] }) {
         {(entries ?? []).map((e) => (
           <div key={e.id} className="border-t py-2 text-sm">
             <div className="flex justify-between font-medium"><span>{e.journal_number} · {e.memo}</span><span className="tabular text-muted-foreground">{e.entry_date}</span></div>
-            {e.journal_lines.map((l) => (
+            {e.journal_lines.map((l: { id: string; account_code: string; debit: number; credit: number }) => (
               <div key={l.id} className="grid grid-cols-[1fr_100px_100px] text-muted-foreground">
                 <span className={Number(l.credit) ? "pl-6" : ""}>{l.account_code} {name(l.account_code)}</span>
                 <span className="text-right tabular">{Number(l.debit) ? money(Number(l.debit)) : ""}</span>

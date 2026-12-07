@@ -46,7 +46,7 @@ function SalesPage() {
   const { data: unverified = [] } = useQuery({
     queryKey: ["sales", "unverified"],
     enabled: !!me?.canRefund,
-    queryFn: async () => (await supabase.from("sale_payments").select("id, method, currency, amount, sales(sale_number, created_at)").eq("verified", false).limit(100)).data ?? [],
+    queryFn: async () => ((await supabase.from("sale_payments").select("id, method, currency, amount, sales(sale_number, created_at)").eq("verified", false).limit(100)).data ?? []) as unknown as { id: string; method: string; currency: string; amount: number; sales: { sale_number: string; created_at: string } | null }[],
   });
   async function verify(id: string) {
     const { error } = await supabase.rpc("verify_payment", { p_payment: id });

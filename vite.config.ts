@@ -5,7 +5,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(() => {
-  const isPwaSubBuild = process.env.VITE_PWA_SUBBUILD === "1";
+  const isPwaSubBuild = process.env["VITE_PWA_SUBBUILD"] === "1";
 
   return {
     plugins: [
@@ -34,12 +34,9 @@ export default defineConfig(() => {
         },
         integration: {
           beforeBuildServiceWorker() {
-            process.env.VITE_PWA_SUBBUILD = "1";
+            process.env["VITE_PWA_SUBBUILD"] = "1";
           },
           closeBundleOrder: "post",
-        },
-        applyToEnvironment(environment) {
-          return environment.name === "client";
         },
       }),
     ],
