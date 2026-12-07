@@ -43,12 +43,13 @@ function detectPlatform(): Platform {
 function stepsFor(platform: Platform, url: string) {
   if (platform === "android") {
     return {
-      heading: "On this Android phone",
+      heading: "On this Android tablet",
       icon: Smartphone,
       lines: [
-        `Open ${url} in Chrome.`,
+        `Open ${url} directly in Chrome.`,
         "Tap the ⋮ menu at the top right.",
         "Tap “Install app” (or “Add to Home screen”).",
+        "Sign in online once and open the till before going offline.",
       ],
     };
   }
@@ -140,8 +141,8 @@ export function InstallButton({ className = "" }: { className?: string }) {
         <DialogHeader>
           <DialogTitle className="font-display">Install Tilla POS</DialogTitle>
           <DialogDescription>
-            Put the till on your home screen. It opens like an app, keeps you signed in, and keeps
-            selling when the internet drops.
+            Put the till on this tablet’s home screen. Sign in online once and open the till before
+            using it without internet.
           </DialogDescription>
         </DialogHeader>
 
@@ -165,6 +166,14 @@ export function InstallButton({ className = "" }: { className?: string }) {
               </li>
             ))}
           </ol>
+        </div>
+
+        <div className="rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
+          <p className="font-semibold text-foreground">Seeing a storage or security warning?</p>
+          <p className="mt-1">
+            Open {url} directly in Chrome, not inside WhatsApp or Facebook, and allow site data for
+            Tilla in Chrome’s site settings. Installing cannot override a browser storage block.
+          </p>
         </div>
 
         {url && (

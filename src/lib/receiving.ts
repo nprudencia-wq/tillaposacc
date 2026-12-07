@@ -2,7 +2,14 @@ export type InvoiceCurrency = "USD" | "ZiG" | "ZAR";
 export type ReceivingLine = { product_id: string; quantity: string; unit_cost: string };
 export const blankReceivingLine = (): ReceivingLine => ({ product_id: "", quantity: "", unit_cost: "" });
 export function suggestedReceivingCost(productId: string, lines: ReceivingLine[], productCostUSD: number, rate: number) {
-  const previous = lines.findLast((line) => line.product_id === productId && line.unit_cost.trim() !== "" && Number.isFinite(Number(line.unit_cost)) && Number(line.unit_cost) >= 0);
+  let previous: ReceivingLine | undefined;
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const line = lines[i];
+    if (line && line.product_id === productId && line.unit_cost.trim() !== "" && Number.isFinite(Number(line.unit_cost)) && Number(line.unit_cost) >= 0) {
+      previous = line;
+      break;
+    }
+  }
   if (previous) return previous.unit_cost;
   return Number.isFinite(rate) && rate > 0 && Number.isFinite(productCostUSD) && productCostUSD >= 0
     ? String(Math.round(productCostUSD * rate * 100) / 100) : "";

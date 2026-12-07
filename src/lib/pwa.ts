@@ -22,30 +22,47 @@ function refused(): boolean {
   return false;
 }
 
+export function isStorageSecurityError(error: unknown): boolean {
+  return error instanceof DOMException && (error.name === "SecurityError" || error.name === "NotAllowedError");
+}
+
 async function unregisterAppSW() {
   if (!("serviceWorker" in navigator)) return;
-  const regs = await navigator.serviceWorker.getRegistrations();
-  await Promise.all(regs.filter((r) => (r.active ?? r.installing ?? r.waiting)?.scriptURL.endsWith("/sw.js")).map((r) => r.unregister()));
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.filter((r) => (r.active ?? r.installing ?? r.waiting)?.scriptURL.endsWith("/sw.js")).map((r) => r.unregister()));
+  } catch (error) {
+    // Some in-app browsers and blocked-storage modes deny even reading registrations.
+    if (!isStorageSecurityError(error)) console.warn("Could not clear the old offline worker", error);
+  }
+}
+
+async function saveCurrentPage(reg: ServiceWorkerRegistration) {
+  const path = window.location.pathname;
+  if (path.startsWith("/auth") || path.startsWith("/~oauth")) return;
+  try {
+    // NetworkFirst uses this default runtime cache. Saving the visited till entry makes cold launches work.
+    const cache = await caches.open(`workbox-runtime-${reg.scope}`);
+    const url = new URL(path, window.location.origin).href;
+    if (!(await cache.match(url))) await cache.add(url);
+  } catch {
+    // Online use continues when a browser policy disables offline storage.
+  }
 }
 
 export async function setupPWA() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
-  if (refused()) { await unregisterAppSW(); return; }
-  // Register directly so the till's offline copy installs on first open (worker uses skipWaiting + clientsClaim for updates).
   try {
+    if (refused()) { await unregisterAppSW(); return; }
+    // This wrapper is the only registrar; dev, editor previews and ?sw=off never register.
     const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
     void reg.update().catch(() => undefined);
-  } catch (e) {
-    console.warn("Offline mode could not be set up", e);
-    return;
+    await saveCurrentPage(reg);
+    const save = () => { void saveCurrentPage(reg); };
+    navigator.serviceWorker.addEventListener("controllerchange", save, { once: true });
+    window.addEventListener("online", save);
+  } catch (error) {
+    // Installation cannot override a browser's storage policy, so do not alarm cashiers with a DOMException.
+    if (!isStorageSecurityError(error)) console.warn("Offline mode is not available in this browser", error);
   }
-  // Warm the two visited app entry pages through the generated NetworkFirst worker.
-  await navigator.serviceWorker.ready;
-  if (!navigator.serviceWorker.controller) {
-    await new Promise<void>((resolve) => navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true }));
-  }
-  const warm = () => Promise.all(["/", "/auth", "/till", "/pos"].map((path) => fetch(path, { credentials: "same-origin" }).catch(() => undefined)));
-  await warm();
-  // Keep the offline copy fresh after updates so cold launches without internet always open the till.
-  window.addEventListener("online", () => { void warm(); });
 }

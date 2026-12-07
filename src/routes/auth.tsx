@@ -21,6 +21,7 @@ import { getShopLabel } from "@/lib/till-pairing";
 import { getDeviceName } from "@/lib/device-name";
 import { workspaceDestination } from "@/lib/workspace";
 import { PasswordRecoveryDialog } from "@/components/PasswordRecoveryDialog";
+import { InstallButton } from "@/components/InstallButton";
 import { Play } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
@@ -155,18 +156,6 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
         await prepareSession(data.session);
         void supabase.rpc("log_event", { p_action: "login" });
         setActivation(data.session);
-        const v = { session };
-        if (activation && v.session.user.id !== activation.user.id) throw new Error("Use the PIN for the account you just signed in with.");
-        const me = await prepareSession(v.session, pin);
-        void supabase.rpc("log_event", { p_action: "pin_login" });
-        navigate({ to: workspaceDestination(tillOnly, !!me?.backOffice), replace: true });
-      } else if (mode === "in") {
-        const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail(email), password });
-        if (error) throw new Error(/invalid/i.test(error.message) ? "Wrong username or password" : error.message);
-        if (!data.session) throw new Error("Couldn't save your sign-in. Try again.");
-        await prepareSession(data.session);
-        void supabase.rpc("log_event", { p_action: "login" });
-        setActivation(data.session);
         setEmail(data.session.user.email || email);
         setMode("pin");
         setPin("");
@@ -220,9 +209,12 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
     <div className="flex min-h-screen flex-col bg-sidebar text-sidebar-foreground">
       <header className="flex items-center justify-between px-5 py-4">
         <div className="flex min-w-0 items-center gap-3"><BackBar home="/" inline /><Link to="/" className="font-display text-xl font-bold">Tilla<span className="text-sidebar-primary">POS</span> <span className="text-sm font-normal opacity-70">· {tillOnly ? [label.shop, label.till || "Till"].filter(Boolean).join(" · ") : "Back Office"}</span></Link></div>
-        <span className={`flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${online ? "bg-sidebar-primary/15 text-sidebar-primary" : "bg-destructive/15 text-destructive"}`}>
-          <span className={`h-2 w-2 rounded-full ${online ? "bg-sidebar-primary" : "bg-destructive"}`} />{online ? "Online" : tillOnly ? "Offline — till still works" : "Offline"}
-        </span>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <InstallButton />
+          <span className={`flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${online ? "bg-sidebar-primary/15 text-sidebar-primary" : "bg-destructive/15 text-destructive"}`}>
+            <span className={`h-2 w-2 rounded-full ${online ? "bg-sidebar-primary" : "bg-destructive"}`} />{online ? "Online" : tillOnly ? "Offline — till still works" : "Offline"}
+          </span>
+        </div>
       </header>
       <main className="grid flex-1 place-items-center px-4 pb-8">
         <div className="w-full max-w-sm rounded-lg bg-card p-6 text-card-foreground shadow-soft">
