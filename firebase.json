@@ -18,7 +18,7 @@
     ],
     "rewrites": [
       {
-        "source": "!/@(*.js|*.css|*.webmanifest|*.png|*.webp|*.svg|*.ico)",
+        "source": "!/@(*.js|*.css|*.webmanifest|*.png|*.webp|*.svg|*.ico|*.woff2)",
         "destination": "/index.html"
       }
     ]
