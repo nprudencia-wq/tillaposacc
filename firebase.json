@@ -8,11 +8,17 @@
         "headers": [
           { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
         ]
+      },
+      {
+        "source": "/sw.js",
+        "headers": [
+          { "key": "Content-Type", "value": "application/javascript; charset=utf-8" }
+        ]
       }
     ],
     "rewrites": [
       {
-        "source": "**",
+        "source": "!/@(*.js|*.css|*.webmanifest|*.png|*.webp|*.svg|*.ico)",
         "destination": "/index.html"
       }
     ]
