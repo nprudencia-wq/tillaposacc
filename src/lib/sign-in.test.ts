@@ -9,7 +9,7 @@ describe("sign-in helpers", () => {
     await expect(withTimeout(new Promise(() => {}), 20)).rejects.toThrow(TIMEOUT_MESSAGE);
   });
   it("sends a cashier with no saved PIN on this till to password sign-in", () => {
-    expect(needsPasswordSignIn("This person hasn't signed in on this till before. Connect to the internet for their first sign-in.")).toBe(true);
+    expect(needsPasswordSignIn("This cashier hasn't used their PIN on this till yet. Connect to the internet once to sign in with the PIN.")).toBe(true);
     expect(needsPasswordSignIn("Wrong username or PIN")).toBe(false);
   });
 });

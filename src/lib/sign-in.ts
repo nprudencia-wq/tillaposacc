@@ -20,5 +20,5 @@ export function passwordErrorMessage(raw: string): string {
 
 /** True when the till has no usable saved PIN for this person, so they must sign in with a password. */
 export function needsPasswordSignIn(reason: string): boolean {
-  return /hasn't signed in on this till|offline too long|saved sign-in unavailable/i.test(reason);
+  return /hasn't used their PIN on this till|offline too long|saved sign-in unavailable/i.test(reason);
 }

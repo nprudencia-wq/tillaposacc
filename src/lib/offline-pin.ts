@@ -108,7 +108,7 @@ export async function checkOfflinePin(username: string, pin: string, now = Date.
   const matches = list.filter((x) => x.username === norm(username) || x.aliases?.includes(norm(username)));
   if (matches.length > 1) return { ok: false, reason: "More than one cashier uses this name. Enter your unique username or email." };
   const e = matches[0];
-  if (!e) return { ok: false, reason: "This person hasn't signed in on this till before. Connect to the internet for their first sign-in." };
+  if (!e) return { ok: false, reason: "This cashier hasn't used their PIN on this till yet. Connect to the internet once to sign in with the PIN." };
   if (now - (e.verifiedAt ?? 0) > MAX_OFFLINE_MS) {
     await save(list.filter((x) => x !== e));
     return { ok: false, reason: "This till has been offline too long. Connect to the internet to sign in again." };

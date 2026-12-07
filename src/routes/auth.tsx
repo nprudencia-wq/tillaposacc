@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { loginEmail } from "@/lib/username";
-import { checkOfflinePin, forgetPinsFor, rememberPin } from "@/lib/offline-pin";
+import { checkOfflinePin, rememberPin } from "@/lib/offline-pin";
 import { hasDeviceLogin, rememberDeviceSession, restoreDeviceSession } from "@/lib/offline-session";
 import { fetchStaff, fetchSettings } from "@/hooks/use-staff";
 import type { Session } from "@supabase/supabase-js";
@@ -20,7 +20,8 @@ import { workspaceDestination } from "@/lib/workspace";
 import { PasswordRecoveryDialog } from "@/components/PasswordRecoveryDialog";
 import { InstallButton } from "@/components/InstallButton";
 import { Play } from "lucide-react";
-import { needsPasswordSignIn, passwordErrorMessage, TIMEOUT_MESSAGE, withTimeout } from "@/lib/sign-in";
+import { passwordErrorMessage, TIMEOUT_MESSAGE, withTimeout } from "@/lib/sign-in";
+import { pinLogin } from "@/lib/pin.functions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -136,42 +137,32 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
     void navigate({ to: "/pos", replace: true });
   }
 
+  /** Online: the shop checks the PIN and signs the cashier in. Offline: this till's saved copy is used. */
   async function pinUnlock() {
     remember(email);
-    const r = await checkOfflinePin(email, pin);
-    if (!r.ok) {
-      if (needsPasswordSignIn(r.reason)) {
-        setMode("in");
-        setPassword("");
-        throw new Error(online
-          ? "First time on this till? Sign in once with your username and password, then set your PIN."
-          : r.reason);
-      }
-      throw new Error(r.reason);
-    }
-    restoreDeviceSession(r.session);
-    const saved = JSON.parse(r.session) as Session;
     if (navigator.onLine && internetAvailable()) {
       try {
-        const { data, error: err } = await withTimeout(supabase.auth.setSession({
-          access_token: saved.access_token, refresh_token: saved.refresh_token,
-        }), 4000);
-        if (err && !isNetworkError(err)) {
-          // The server ended this sign-in (password changed or account disabled).
-          await forgetPinsFor(saved.user.id);
-          setMode("in");
-          throw new Error("Your saved sign-in has ended. Sign in with your password.");
-        }
-        if (data?.session) rememberDeviceSession(data.session);
+        const { tokenHash } = await withTimeout(pinLogin({ data: { username: email, pin } }), 6000);
+        const { data, error: err } = await withTimeout(supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }), 6000);
+        if (err || !data.session) throw new Error(err?.message || "Couldn't sign in. Try again.");
+        rememberDeviceSession(data.session);
+        setInternetAvailable(true);
+        const me = await loadProfile();
+        // Save this cashier's PIN on the till so it also works with no internet.
+        await rememberPin(me?.username || email, pin, data.session.user.id, data.session,
+          [me?.username || "", me?.name || "", data.session.user.email || "", email]).catch(() => {});
+        void supabase.rpc("log_event", { p_action: "pin_login" });
+        void navigate({ to: "/pos", replace: true });
+        return;
       } catch (e) {
         if (!(isNetworkError(e) || (e as Error).message === TIMEOUT_MESSAGE)) throw e;
         setInternetAvailable(false);
       }
-    } else {
-      setInternetAvailable(false);
     }
+    const r = await checkOfflinePin(email, pin);
+    if (!r.ok) throw new Error(r.reason);
+    restoreDeviceSession(r.session);
     await loadProfile();
-    if (internetAvailable()) void supabase.rpc("log_event", { p_action: "pin_login" });
     void navigate({ to: "/pos", replace: true });
   }
 
@@ -274,7 +265,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
               {showPicker && errorBox}
               {activation
                 ? <Button type="button" variant="ghost" className="w-full" onClick={() => navigate({ to: "/pos", replace: true })}>Not now — Open till</Button>
-                : <Button type="button" variant="link" className="w-full" onClick={() => { setMode("in"); setError(""); setPin(""); }}>Sign in with password instead</Button>}
+                : tillOnly ? null : <Button type="button" variant="link" className="w-full" onClick={() => { setMode("in"); setError(""); setPin(""); }}>Sign in with password instead</Button>}
             </form>
           ) : (
             <form onSubmit={submit} className="space-y-4">
