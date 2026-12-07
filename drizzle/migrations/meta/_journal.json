@@ -813,6 +813,13 @@
       "when": 1796629893405,
       "tag": "0115_owner_only_payment_classes_and_promotions",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796657450469,
+      "tag": "0116_hide_peer_access_costs_owner_credit",
+      "breakpoints": true
     }
   ]
 }

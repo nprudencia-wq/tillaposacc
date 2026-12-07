@@ -4017,6 +4017,13 @@ export type Database = {
         Args: { p_category: string; p_note: string }
         Returns: string
       }
+      stock_movement_costs: {
+        Args: { p_ids: string[] }
+        Returns: {
+          id: string
+          unit_cost_usd: number
+        }[]
+      }
       submit_subscription_payment: {
         Args: {
           p_method: string

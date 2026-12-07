@@ -152,7 +152,7 @@ function WriteOff({ can }: { can: boolean }) {
   const loss = lines.reduce((s, l) => s + l.quantity * Number(products.find((p) => p.id === l.product_id)?.cost_price ?? 0), 0);
   const { data: recent = [] } = useQuery({
     queryKey: ["movements", "writeoffs"],
-    queryFn: async () => (await supabase.from("stock_movements").select("*, products(name, cost_price)").in("type", ["damaged", "expired"]).order("created_at", { ascending: false }).limit(100)).data ?? [],
+    queryFn: async () => (await supabase.from("stock_movements").select("id,product_id,type,quantity,balance_after,reference,note,user_id,created_at,branch_id,store_id, products(name, cost_price)").in("type", ["damaged", "expired"]).order("created_at", { ascending: false }).limit(100)).data ?? [],
   });
   async function save() {
     if (!lines.length || lines.some((l) => !(l.quantity > 0))) { toast.error("Add products with quantities above zero"); return; }
@@ -443,7 +443,7 @@ function Movements() {
   const { data = [] } = useQuery({
     queryKey: ["movements", "all", type, from, to],
     queryFn: async () => {
-      let q = supabase.from("stock_movements").select("*, products(name)").order("created_at", { ascending: false }).limit(500);
+      let q = supabase.from("stock_movements").select("id,product_id,type,quantity,balance_after,reference,note,user_id,created_at,branch_id,store_id, products(name)").order("created_at", { ascending: false }).limit(500);
       if (type !== "all") q = q.eq("type", type);
       if (from) q = q.gte("created_at", `${from}T00:00:00`);
       if (to) q = q.lte("created_at", `${to}T23:59:59`);

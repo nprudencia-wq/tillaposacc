@@ -72,11 +72,18 @@ function StoresPage() {
   const filtered = products.filter((p) => [p.name, p.sku, p.barcode, locations.get(p.id)].some((v) => v?.toLowerCase().includes(search.toLowerCase())));
   const product = filtered.find((p) => p.id === selectedId) ?? filtered[0];
   const movements = useQuery({
-    queryKey: ["stores-bin-card", storeId, product?.id], enabled: !!storeId && !!product,
+    queryKey: ["stores-bin-card", storeId, product?.id, !!canViewAccounts], enabled: !!storeId && !!product,
     queryFn: async () => {
       if (!storeId || !product) throw new Error("Choose a product");
-      return allRows((start, end) => supabase.from("stock_movements").select("id,created_at,type,quantity,balance_after,reference,note,user_id,branch_id,unit_cost_usd")
+      const rows = await allRows((start, end) => supabase.from("stock_movements").select("id,created_at,type,quantity,balance_after,reference,note,user_id,branch_id")
         .eq("store_id", storeId).eq("product_id", product.id).order("created_at").order("id").range(start, end));
+      // Recorded costs are only released to accounting roles by the database.
+      const costs = new Map<string, number | null>();
+      if (canViewAccounts && rows.length) {
+        const { data } = await supabase.rpc("stock_movement_costs", { p_ids: rows.map((r) => r.id) });
+        (data ?? []).forEach((c) => costs.set(c.id, c.unit_cost_usd === null ? null : Number(c.unit_cost_usd)));
+      }
+      return rows.map((r) => ({ ...r, unit_cost_usd: costs.get(r.id) ?? null }));
     },
   });
   const invalidDates = !!from && !!to && from > to;

@@ -271,7 +271,7 @@ function AdjustDialog({ p, onClose }: { p: Product; onClose: () => void }) {
 function HistoryDialog({ p, onClose }: { p: Product; onClose: () => void }) {
   const { data = [] } = useQuery({
     queryKey: ["movements", p.id],
-    queryFn: async () => (await supabase.from("stock_movements").select("*").eq("product_id", p.id).order("created_at", { ascending: false }).limit(200)).data ?? [],
+    queryFn: async () => (await supabase.from("stock_movements").select("id,product_id,type,quantity,balance_after,reference,note,user_id,created_at,branch_id,store_id").eq("product_id", p.id).order("created_at", { ascending: false }).limit(200)).data ?? [],
   });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>

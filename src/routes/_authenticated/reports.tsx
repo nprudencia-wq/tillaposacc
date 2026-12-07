@@ -67,7 +67,7 @@ function Reports() {
         supabase.from("refunds").select("*").gte("created_at", start).lte("created_at", end),
         supabase.from("products").select("*, categories(name)").order("name"),
         supabase.from("profiles").select("id, full_name"),
-        supabase.from("stock_movements").select("*, products(name)").gte("created_at", start).lte("created_at", end).order("created_at", { ascending: false }).limit(1000),
+        supabase.from("stock_movements").select("id,product_id,type,quantity,balance_after,reference,note,user_id,created_at,branch_id,store_id, products(name)").gte("created_at", start).lte("created_at", end).order("created_at", { ascending: false }).limit(1000),
         supabase.from("expenses").select("*").gte("expense_date", from).lte("expense_date", to),
       ]);
       const { data: grnRows } = await supabase.from("grns").select("total").gte("created_at", start).lte("created_at", end);

@@ -42,13 +42,13 @@ function StaffPage() {
   const [changingPassword, setChangingPassword] = useState(false);
 
   const { data } = useQuery({
-    queryKey: ["staff-list"],
+    queryKey: ["staff-list", !!me?.canManageStaff],
     queryFn: async (): Promise<Row[]> => {
       const since = new Date(); since.setDate(since.getDate() - 30);
       const [{ data: profiles }, { data: roles }, { data: perms }, { data: sales }] = await Promise.all([
         supabase.from("profiles").select("id, full_name, username, active, created_at").order("created_at"),
         supabase.from("user_roles").select("user_id, role"),
-        supabase.from("user_permissions").select("user_id, permission, allowed"),
+        me?.canManageStaff ? supabase.from("user_permissions").select("user_id, permission, allowed") : Promise.resolve({ data: [] as { user_id: string; permission: string; allowed: boolean }[] }),
         supabase.from("sales").select("cashier_id, total").gte("created_at", since.toISOString()),
       ]);
       const perf: Record<string, { n: number; t: number }> = {};
