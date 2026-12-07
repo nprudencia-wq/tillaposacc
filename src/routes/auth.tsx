@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { loginEmail } from "@/lib/username";
-import { checkOfflinePin, rememberPin } from "@/lib/offline-pin";
+import { checkOfflinePin, forgetPinsFor, rememberPin } from "@/lib/offline-pin";
 import { hasDeviceLogin, rememberDeviceSession, restoreDeviceSession } from "@/lib/offline-session";
 import { fetchStaff, fetchSettings } from "@/hooks/use-staff";
 import type { Session } from "@supabase/supabase-js";
@@ -20,6 +20,7 @@ import { workspaceDestination } from "@/lib/workspace";
 import { PasswordRecoveryDialog } from "@/components/PasswordRecoveryDialog";
 import { InstallButton } from "@/components/InstallButton";
 import { Play } from "lucide-react";
+import { needsPasswordSignIn, passwordErrorMessage, TIMEOUT_MESSAGE, withTimeout } from "@/lib/sign-in";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -43,181 +44,255 @@ function clearFailedAuthParams() {
   }
 }
 
-const NETWORK_WAIT_MS = 3500;
-function withTimeout<T>(p: Promise<T>, ms = NETWORK_WAIT_MS): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error("Network request timed out")), ms);
-    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
-  });
-}
-
 export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [mode, setMode] = useState<"in" | "pin">(tillOnly ? "pin" : "in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [forgotPassword, setForgotPassword] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [forgotPassword, setForgotPassword] = useState(false);
+  // Set after a password sign-in on the till: the next PIN entered becomes this cashier's till PIN.
   const [activation, setActivation] = useState<Session | null>(null);
-  const qc = useQueryClient();
   const [recent, setRecent] = useState<string[]>([]);
-
-  useEffect(() => {
-    try {
-      const r = JSON.parse(localStorage.getItem("tilla-recent-users") || "[]");
-      setRecent(r);
-      if (r[0]) setEmail(r[0]);
-    } catch { /* none */ }
-  }, []);
-
-  const remember = (u: string) => {
-    const n = u.trim().toLowerCase();
-    const list = [n, ...recent.filter((x) => x !== n)].slice(0, 8);
-    localStorage.setItem("tilla-recent-users", JSON.stringify(list));
-  };
+  const [picking, setPicking] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [label, setLabel] = useState({ shop: "", till: "" });
 
   useEffect(() => {
     clearFailedAuthParams();
-  }, []);
+    try {
+      const r = JSON.parse(localStorage.getItem("tilla-recent-users") || "[]") as string[];
+      setRecent(r);
+      if (tillOnly && r[0]) setEmail(r[0]);
+    } catch { /* nothing saved */ }
+    setLabel({ shop: getShopLabel(), till: getDeviceName() });
+    const u = () => setOnline(navigator.onLine && internetAvailable());
+    u();
+    window.addEventListener("online", u); window.addEventListener("offline", u);
+    const t = setInterval(u, 3000);
+    return () => { window.removeEventListener("online", u); window.removeEventListener("offline", u); clearInterval(t); };
+  }, [tillOnly]);
 
+  // Already signed in on this device: go straight in.
   useEffect(() => {
     let active = true;
-    void hasDeviceLogin().then((signedIn) => {
+    void hasDeviceLogin().then(async (signedIn) => {
       if (!signedIn || !active) return;
-      if (tillOnly) {
-        void navigate({ to: "/pos", replace: true });
-        return;
-      }
-      void qc.fetchQuery({ queryKey: ["me"], queryFn: fetchStaff }).then((me) => {
-        if (active) void navigate({ to: workspaceDestination(false, !!me?.backOffice), replace: true });
-      }).catch(() => {});
+      if (tillOnly) { void navigate({ to: "/pos", replace: true }); return; }
+      const me = await withTimeout(qc.fetchQuery({ queryKey: ["me"], queryFn: fetchStaff }), 5000).catch(() => null);
+      if (active) void navigate({ to: workspaceDestination(false, me?.backOffice ?? true), replace: true });
     }).catch(() => {});
     return () => { active = false; };
   }, [navigate, qc, tillOnly]);
 
-  async function prepareSession(session: Session, verifiedPin?: string) {
-    rememberDeviceSession(session);
-    await qc.cancelQueries();
-    qc.invalidateQueries({ queryKey: ["me"] });
-    qc.invalidateQueries({ queryKey: ["settings"] });
+  const remember = (u: string) => {
+    const n = u.trim().toLowerCase();
+    const list = [n, ...recent.filter((x) => x !== n)].slice(0, 8);
+    try { localStorage.setItem("tilla-recent-users", JSON.stringify(list)); } catch { /* storage blocked */ }
+    setRecent(list);
+  };
 
+  /** Load the signed-in person's profile without letting a slow connection freeze the screen. */
+  async function loadProfile() {
+    await qc.cancelQueries();
+    qc.removeQueries({ queryKey: ["me"] });
+    qc.removeQueries({ queryKey: ["settings"] });
     const me = await withTimeout(qc.fetchQuery({ queryKey: ["me"], queryFn: fetchStaff }), 5000).catch(() => null);
     void qc.fetchQuery({ queryKey: ["settings"], queryFn: fetchSettings }).catch(() => null);
-
-    if (verifiedPin) {
-      await rememberPin(
-        me?.username || email,
-        verifiedPin,
-        session.user.id,
-        session,
-        [me?.username || "", me?.name || "", session.user.email || ""]
-      );
-    }
     return me;
+  }
+
+  async function passwordSignIn() {
+    const { data, error: err } = await withTimeout(
+      supabase.auth.signInWithPassword({ email: loginEmail(email), password }), 10_000,
+    );
+    if (err) throw new Error(passwordErrorMessage(err.message));
+    if (!data.session) throw new Error("Couldn't save your sign-in. Try again.");
+    rememberDeviceSession(data.session);
+    setInternetAvailable(true);
+    const me = await loadProfile();
+    void supabase.rpc("log_event", { p_action: "login" });
+    if (tillOnly) {
+      // First sign-in on this till: ask for a PIN so the cashier can unlock it quickly (and offline) next time.
+      remember(me?.username || email);
+      setEmail(me?.username || email);
+      setActivation(data.session);
+      setPassword("");
+      setPin("");
+      setMode("pin");
+      return;
+    }
+    void navigate({ to: workspaceDestination(false, me?.backOffice ?? true), replace: true });
+  }
+
+  async function savePinAndOpen(session: Session) {
+    const me = await loadProfile();
+    await rememberPin(me?.username || email, pin, session.user.id, session,
+      [me?.username || "", me?.name || "", session.user.email || "", email]);
+    toast.success("PIN saved on this till");
+    void navigate({ to: "/pos", replace: true });
+  }
+
+  async function pinUnlock() {
+    remember(email);
+    const r = await checkOfflinePin(email, pin);
+    if (!r.ok) {
+      if (needsPasswordSignIn(r.reason)) {
+        setMode("in");
+        setPassword("");
+        throw new Error(online
+          ? "First time on this till? Sign in once with your username and password, then set your PIN."
+          : r.reason);
+      }
+      throw new Error(r.reason);
+    }
+    restoreDeviceSession(r.session);
+    const saved = JSON.parse(r.session) as Session;
+    if (navigator.onLine && internetAvailable()) {
+      try {
+        const { data, error: err } = await withTimeout(supabase.auth.setSession({
+          access_token: saved.access_token, refresh_token: saved.refresh_token,
+        }), 4000);
+        if (err && !isNetworkError(err)) {
+          // The server ended this sign-in (password changed or account disabled).
+          await forgetPinsFor(saved.user.id);
+          setMode("in");
+          throw new Error("Your saved sign-in has ended. Sign in with your password.");
+        }
+        if (data?.session) rememberDeviceSession(data.session);
+      } catch (e) {
+        if (!(isNetworkError(e) || (e as Error).message === TIMEOUT_MESSAGE)) throw e;
+        setInternetAvailable(false);
+      }
+    } else {
+      setInternetAvailable(false);
+    }
+    await loadProfile();
+    if (internetAvailable()) void supabase.rpc("log_event", { p_action: "pin_login" });
+    void navigate({ to: "/pos", replace: true });
   }
 
   async function submit(e?: React.FormEvent) {
     e?.preventDefault();
     if (busy) return;
-    if (!email.trim()) {
-      toast.error("Choose or type your username");
-      setPin("");
-      return;
-    }
-    if (mode === "pin" && pin.length < 4) {
-      toast.error("Enter your 4-digit PIN");
-      return;
-    }
-
+    setError("");
+    if (mode === "pin" && showPicker) { if (email.trim()) setPicking(false); return; }
+    if (!email.trim()) { setError("Choose or type your username."); return; }
+    if (mode === "pin" && pin.length < 4) { setError("Enter your 4-digit PIN."); return; }
+    if (mode === "in" && !password) { setError("Enter your password."); return; }
     setBusy(true);
     try {
-      if (mode === "pin") remember(email);
-
-      const offlineUnlock = async () => {
-        const r = await checkOfflinePin(email, pin);
-        if (!r.ok) throw new Error(r.reason);
-        restoreDeviceSession(r.session);
-        setInternetAvailable(false);
-        await qc.cancelQueries();
-        navigate({ to: "/pos", replace: true });
-      };
-
-      if (mode === "pin" && (!navigator.onLine || !internetAvailable())) {
-        await offlineUnlock();
-        return;
-      } else if (mode === "pin") {
-        // 1. Keep the terminal's existing Supabase session active (no verifyOtp / magiclink needed)
-        const { data: sessionData } = await supabase.auth.getSession();
-        let activeSession = sessionData.session;
-
-        // If terminal has no active Supabase session yet, try offline saved session first
-        if (!activeSession) {
-          const offlineCheck = await checkOfflinePin(email, pin);
-          if (offlineCheck.ok) {
-            activeSession = offlineCheck.session;
-            restoreDeviceSession(activeSession);
-          }
-        }
-
-        if (!activeSession) {
-          throw new Error("Terminal not paired yet. Sign in once with password to activate this till.");
-        }
-
-        // 2. Verify PIN directly via fast PostgreSQL RPC (eliminates Edge Function CORS & verifyOtp errors)
-        try {
-          const { data: rpcRows, error: rpcErr } = await withTimeout(
-            supabase.rpc("verify_cashier_pin_by_username", {
-              p_username: email.trim(),
-              p_pin: pin.trim(),
-            })
-          );
-
-          if (rpcErr && isNetworkError(rpcErr)) throw rpcErr;
-          if (rpcErr) throw new Error("Wrong username or PIN");
-
-          const matchedUser = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
-          if (!matchedUser?.user_id) {
-            throw new Error("Wrong username or PIN");
-          }
-
-          if (activation && matchedUser.user_id !== activation.user.id) {
-            throw new Error("Use the PIN for the account you just signed in with.");
-          }
-
-          const me = await prepareSession(activeSession, pin);
-          void supabase.rpc("log_event", { p_action: "pin_login" });
-          navigate({ to: workspaceDestination(tillOnly, !!(me?.backOffice ?? matchedUser.back_office)), replace: true });
-        } catch (err) {
-          if (isNetworkError(err) || (err as Error).message === "Network request timed out") {
-            await offlineUnlock();
-            return;
-          }
-          throw err;
-        }
-      } else if (mode === "in") {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: loginEmail(email),
-          password,
-        });
-        if (error) {
-          throw new Error(/invalid/i.test(error.message) ? "Wrong username or password" : error.message);
-        }
-        if (!data.session) {
-          throw new Error("Couldn't save your sign-in. Try again.");
-        }
-        await prepareSession(data.session);
-        void supabase.rpc("log_event", { p_action: "login" });
-        setActivation(data.session);
-        setEmail(data.session.user.email || email);
-        setMode("pin");
-        setPin("");
-      }
+      if (mode === "in") await passwordSignIn();
+      else if (activation) await savePinAndOpen(activation);
+      else await pinUnlock();
     } catch (err) {
-      toast.error((err as Error).message);
-      if (mode === "pin") setPin("");
+      const msg = (err as Error).message === TIMEOUT_MESSAGE || isNetworkError(err)
+        ? "No internet connection. Check the Wi-Fi and try again."
+        : (err as Error).message || "Sign in failed. Try again.";
+      setError(msg);
+      toast.error(msg);
+      setPin("");
       clearFailedAuthParams();
     } finally {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (mode === "pin" && pin.length === 4 && !busy) void submit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pin]);
+
+  const initials = (u: string) => u.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "?";
+  const press = (d: string) => { setError(""); setPin((p) => (p.length < 4 ? p + d : p)); };
+  const showPicker = !activation && (picking || !email);
+  const errorBox = error ? <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-center text-sm font-medium text-destructive">{error}</p> : null;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-sidebar text-sidebar-foreground">
+      <header className="flex items-center justify-between px-5 py-4">
+        <div className="flex min-w-0 items-center gap-3"><BackBar home="/" inline /><Link to="/" className="font-display text-xl font-bold">Tilla<span className="text-sidebar-primary">POS</span> <span className="text-sm font-normal opacity-70">· {tillOnly ? [label.shop, label.till || "Till"].filter(Boolean).join(" · ") : "Back Office"}</span></Link></div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <InstallButton />
+          <span className={`flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${online ? "bg-sidebar-primary/15 text-sidebar-primary" : "bg-destructive/15 text-destructive"}`}>
+            <span className={`h-2 w-2 rounded-full ${online ? "bg-sidebar-primary" : "bg-destructive"}`} />{online ? "Online" : tillOnly ? "Offline — till still works" : "Offline"}
+          </span>
+        </div>
+      </header>
+      <main className="grid flex-1 place-items-center px-4 pb-8">
+        <div className="w-full max-w-sm rounded-lg bg-card p-6 text-card-foreground shadow-soft">
+          {mode === "pin" ? (
+            <form onSubmit={submit} className="space-y-4">
+              <h1 className="text-center text-xl font-bold">{activation ? "Set your till PIN" : "Till sign in"}</h1>
+              {activation && <p className="text-center text-sm text-muted-foreground">Enter your 4-digit PIN. You'll use it to open this till next time, even offline.</p>}
+              {showPicker ? (
+                <div className="space-y-3">
+                  <p className="text-center text-sm font-semibold">Who is signing in?</p>
+                  {recent.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {recent.map((u) => (
+                        <button key={u} type="button" onClick={() => { setEmail(u); setPin(""); setError(""); setPicking(false); }} className="flex flex-col items-center gap-1 rounded-xl p-2 hover:bg-muted">
+                          <span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-base font-bold text-primary-foreground">{initials(u)}</span>
+                          <span className="w-full truncate text-xs">{u}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="space-y-1.5"><Label htmlFor="username">Or type username</Label>
+                    <div className="flex gap-2"><Input id="username" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => { setEmail(e.target.value); setPicking(true); setError(""); }} />
+                      <Button type="button" onClick={() => email.trim() && setPicking(false)}>OK</Button></div></div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-1">
+                  <span className="grid h-16 w-16 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground">{initials(email)}</span>
+                  <p className="font-semibold">{email}</p>
+                  {!activation && <button type="button" className="text-xs text-primary underline" onClick={() => { setPicking(true); setPin(""); setError(""); }}>Tap to switch cashier</button>}
+                </div>
+              )}
+              {!showPicker && (
+                <>
+                  <div className="flex justify-center gap-4 py-1" aria-label={`${pin.length} digits entered`}>
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <span key={i} className={`h-4 w-4 rounded-full border-2 border-primary ${i < pin.length ? "bg-primary" : ""}`} />
+                    ))}
+                  </div>
+                  <p className="text-center text-xs text-muted-foreground">{busy ? "Checking…" : "Enter your 4-digit PIN"}</p>
+                  {errorBox}
+                  <div className="grid grid-cols-3 gap-2">
+                    {["1","2","3","4","5","6","7","8","9"].map((d) => (
+                      <Button key={d} type="button" variant="outline" disabled={busy} className="h-16 text-2xl font-bold" onClick={() => press(d)}>{d}</Button>
+                    ))}
+                    <Button type="button" variant="ghost" className="h-16" onClick={() => setPin("")}>C</Button>
+                    <Button type="button" variant="outline" disabled={busy} className="h-16 text-2xl font-bold" onClick={() => press("0")}>0</Button>
+                    <Button type="button" variant="ghost" className="h-16 text-xl" aria-label="Delete digit" onClick={() => setPin((p) => p.slice(0, -1))}>⌫</Button>
+                  </div>
+                </>
+              )}
+              {showPicker && errorBox}
+              {activation
+                ? <Button type="button" variant="ghost" className="w-full" onClick={() => navigate({ to: "/pos", replace: true })}>Not now — Open till</Button>
+                : <Button type="button" variant="link" className="w-full" onClick={() => { setMode("in"); setError(""); setPin(""); }}>Sign in with password instead</Button>}
+            </form>
+          ) : (
+            <form onSubmit={submit} className="space-y-4">
+              <h1 className="text-xl font-bold">{tillOnly ? "Till sign in with password" : "Back Office sign in"}</h1>
+              <div className="space-y-1.5"><Label htmlFor="username">Email or username</Label><Input id="username" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }} required /></div>
+              <div className="space-y-1.5"><Label htmlFor="password">Password</Label><Input id="password" autoComplete="current-password" type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} required /></div>
+              {errorBox}
+              <Button type="button" variant="link" className="h-auto px-0" onClick={() => setForgotPassword(true)}>Forgot password?</Button>
+              <Button type="submit" className="w-full" size="lg" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
+              {tillOnly
+                ? <Button type="button" variant="ghost" className="w-full" onClick={() => { setMode("pin"); setError(""); }}>Use PIN instead</Button>
+                : <Button asChild variant="ghost" className="w-full"><Link to="/till">Till sign in</Link></Button>}
+            </form>
+          )}
+        </div>
+        <div className="mt-4 flex flex-col items-center">{tillOnly && <Button asChild variant="ghost"><Link to="/auth">Back Office sign in</Link></Button>}<Button asChild variant="ghost"><Link to="/demo"><Play />Try live demo — no login</Link></Button></div>
+      </main>
+      {forgotPassword && <PasswordRecoveryDialog email={email} onClose={() => setForgotPassword(false)} />}
+    </div>
+  );
+}
