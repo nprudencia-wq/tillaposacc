@@ -37,14 +37,21 @@ async function unregisterAppSW() {
   }
 }
 
+// Till pages a cashier may open with no internet, even ones not visited yet on this phone.
+const OFFLINE_PAGES = ["/", "/till", "/pos"];
+
 async function saveCurrentPage(reg: ServiceWorkerRegistration) {
-  const path = window.location.pathname;
-  if (path.startsWith("/auth") || path.startsWith("/~oauth")) return;
+  const here = window.location.pathname;
+  const paths = [...new Set([here, ...OFFLINE_PAGES])].filter((p) => !p.startsWith("/auth") && !p.startsWith("/~oauth"));
   try {
-    // NetworkFirst uses this default runtime cache. Saving the visited till entry makes cold launches work.
+    // NetworkFirst uses this default runtime cache. Saving the till pages makes cold launches work offline.
     const cache = await caches.open(`workbox-runtime-${reg.scope}`);
-    const url = new URL(path, window.location.origin).href;
-    if (!(await cache.match(url))) await cache.add(url);
+    await Promise.allSettled(paths.map(async (p) => {
+      const url = new URL(p, window.location.origin).href;
+      if (p !== here && (await cache.match(url))) return;
+      const res = await fetch(url, { credentials: "same-origin" });
+      if (res.ok) await cache.put(url, res);
+    }));
   } catch {
     // Online use continues when a browser policy disables offline storage.
   }
