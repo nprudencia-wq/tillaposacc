@@ -4,10 +4,7 @@ import viteReact from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-export default defineConfig(({ isSsrBuild }) => {
-  // Detect when vite-plugin-pwa spawns its standalone service-worker sub-build
-  // (during the main TanStack Start buildApp pass, Vite sets builder/environment context;
-  // during VitePWA's internal vite.build() call, isSsrBuild is undefined and no buildApp ran)
+export default defineConfig(() => {
   const isPwaSubBuild = process.env.VITE_PWA_SUBBUILD === "1";
 
   return {
@@ -26,13 +23,15 @@ export default defineConfig(({ isSsrBuild }) => {
       VitePWA({
         registerType: "autoUpdate",
         injectRegister: "auto",
+        outDir: "dist/client",
         buildBase: "/",
+        manifest: false,
         workbox: {
-          globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-          // Prevent workbox from spawning a nested Vite build that re-triggers tanstackStart
+          globDirectory: "dist/client",
+          globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
+          navigateFallback: "/index.html",
           mode: "production",
         },
-        // Use simple GenerateSW without re-invoking Vite's full plugin pipeline
         integration: {
           beforeBuildServiceWorker() {
             process.env.VITE_PWA_SUBBUILD = "1";
