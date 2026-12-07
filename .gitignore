@@ -32,5 +32,3 @@ dist-ssr
 *.sw?
 
 /android/app/build
-.env
-.env.*
