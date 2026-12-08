@@ -135,7 +135,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
     const { data, error: err } = await withTimeout(supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }), 6000);
     if (err || !data.session) throw new Error(err?.message || "Couldn't check the PIN. Try again.");
     if (data.session.user.id !== session.user.id) {
-      restoreDeviceSession(session);
+      await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }).catch(() => {});
       throw new Error("That PIN belongs to a different cashier.");
     }
     rememberDeviceSession(data.session);
