@@ -134,8 +134,11 @@ function RootComponent() {
     const purge = () => { if (navigator.onLine) void purgeDisabledStaffPins().catch(() => {}); };
     purge();
     window.addEventListener("online", purge);
+    const timer = window.setInterval(purge, 60_000);
+    const onVisible = () => { if (document.visibilityState === "visible") purge(); };
+    document.addEventListener("visibilitychange", onVisible);
     const { data } = supabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN") purge(); });
-    return () => { window.removeEventListener("online", purge); data.subscription.unsubscribe(); };
+    return () => { window.removeEventListener("online", purge); window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); data.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {

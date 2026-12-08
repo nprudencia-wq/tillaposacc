@@ -89,10 +89,18 @@ export async function removeRevokedPins(revoked: string[]): Promise<number> {
 export async function purgeDisabledStaffPins(): Promise<number> {
   const ids = [...new Set((await all()).map((e) => e.userId))];
   if (!ids.length) return 0;
-  const { supabase } = await import("@/integrations/supabase/client");
-  const { data, error } = await supabase.rpc("revoked_offline_staff", { p_ids: ids });
-  if (error || !Array.isArray(data)) return 0;
-  const removed = await removeRevokedPins(data as string[]);
+  let revoked: string[] | null = null;
+  try {
+    // Works with nobody signed in, so a locked till drops disabled staff as soon as it reconnects.
+    const { revokedOfflineStaff } = await import("@/lib/pin.functions");
+    revoked = await revokedOfflineStaff({ data: { ids } });
+  } catch {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data, error } = await supabase.rpc("revoked_offline_staff", { p_ids: ids });
+    if (!error && Array.isArray(data)) revoked = data as string[];
+  }
+  if (!revoked) return 0;
+  const removed = await removeRevokedPins(revoked);
   // Everyone still on this device was just confirmed active by the shop.
   const list = await all(); const t = Date.now();
   list.forEach((e) => { e.verifiedAt = t; });
