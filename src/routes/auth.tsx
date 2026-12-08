@@ -130,9 +130,18 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
   }
 
   async function savePinAndOpen(session: Session) {
+    // Check the PIN against the one the manager set, so it also works online.
+    const { tokenHash } = await withTimeout(pinLogin({ data: { username: email, pin } }), 6000);
+    const { data, error: err } = await withTimeout(supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }), 6000);
+    if (err || !data.session) throw new Error(err?.message || "Couldn't check the PIN. Try again.");
+    if (data.session.user.id !== session.user.id) {
+      restoreDeviceSession(session);
+      throw new Error("That PIN belongs to a different cashier.");
+    }
+    rememberDeviceSession(data.session);
     const me = await loadProfile();
-    await rememberPin(me?.username || email, pin, session.user.id, session,
-      [me?.username || "", me?.name || "", session.user.email || "", email]);
+    await rememberPin(me?.username || email, pin, data.session.user.id, data.session,
+      [me?.username || "", me?.name || "", data.session.user.email || "", email]);
     toast.success("PIN saved on this till");
     void navigate({ to: "/pos", replace: true });
   }
@@ -218,7 +227,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
           {mode === "pin" ? (
             <form onSubmit={submit} className="space-y-4">
               <h1 className="text-center text-xl font-bold">{activation ? "Set your till PIN" : "Till sign in"}</h1>
-              {activation && <p className="text-center text-sm text-muted-foreground">Enter your 4-digit PIN. You'll use it to open this till next time, even offline.</p>}
+              {activation && <p className="text-center text-sm text-muted-foreground">Enter the 4-digit PIN your manager gave you. It will then open this till next time, even offline.</p>}
               {showPicker ? (
                 <div className="space-y-3">
                   <p className="text-center text-sm font-semibold">Who is signing in?</p>
