@@ -827,6 +827,13 @@
       "when": 1796741797797,
       "tag": "0117_module_access_and_self_pay",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796742076210,
+      "tag": "0118_module_access_secondary_tables",
+      "breakpoints": true
     }
   ]
 }
