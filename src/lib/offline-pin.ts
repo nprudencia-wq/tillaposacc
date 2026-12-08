@@ -87,7 +87,9 @@ export async function removeRevokedPins(revoked: string[]): Promise<number> {
 
 /** On reconnect: ask the shop which saved cashiers are disabled and delete their PINs from this device. */
 export async function purgeDisabledStaffPins(): Promise<number> {
-  const ids = [...new Set((await all()).map((e) => e.userId))];
+  const { supabase: sb } = await import("@/integrations/supabase/client");
+  const current = (await sb.auth.getSession()).data.session?.user.id;
+  const ids = [...new Set([...(await all()).map((e) => e.userId), ...(current ? [current] : [])])];
   if (!ids.length) return 0;
   let revoked: string[] | null = null;
   try {
@@ -101,6 +103,12 @@ export async function purgeDisabledStaffPins(): Promise<number> {
   }
   if (!revoked) return 0;
   const removed = await removeRevokedPins(revoked);
+  // A disabled cashier who is still signed in on this till is signed out at once.
+  if (current && revoked.includes(current)) {
+    const { clearDeviceSession } = await import("@/lib/offline-session");
+    clearDeviceSession();
+    await sb.auth.signOut({ scope: "local" });
+  }
   // Everyone still on this device was just confirmed active by the shop.
   const list = await all(); const t = Date.now();
   list.forEach((e) => { e.verifiedAt = t; });
