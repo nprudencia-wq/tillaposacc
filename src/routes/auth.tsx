@@ -112,11 +112,13 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
     );
     if (err) throw new Error(passwordErrorMessage(err.message));
     if (!data.session) throw new Error("Couldn't save your sign-in. Try again.");
-    rememberDeviceSession(data.session);
+    // On the till the sign-in only counts once the PIN is checked, so nothing is kept until then.
+    if (!tillOnly) rememberDeviceSession(data.session);
     setInternetAvailable(true);
     const me = await loadProfile();
     void supabase.rpc("log_event", { p_action: "login" });
     if (tillOnly) {
+      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
       // First sign-in on this till: ask for a PIN so the cashier can unlock it quickly (and offline) next time.
       remember(me?.username || email);
       setEmail(me?.username || email);
@@ -135,7 +137,7 @@ export function AuthPage({ tillOnly = false }: { tillOnly?: boolean } = {}) {
     const { data, error: err } = await withTimeout(supabase.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }), 6000);
     if (err || !data.session) throw new Error(err?.message || "Couldn't check the PIN. Try again.");
     if (data.session.user.id !== session.user.id) {
-      await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }).catch(() => {});
+      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
       throw new Error("That PIN belongs to a different cashier.");
     }
     rememberDeviceSession(data.session);

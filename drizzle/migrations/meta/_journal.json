@@ -820,6 +820,13 @@
       "when": 1796657450469,
       "tag": "0116_hide_peer_access_costs_owner_credit",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796741797797,
+      "tag": "0117_module_access_and_self_pay",
+      "breakpoints": true
     }
   ]
 }
