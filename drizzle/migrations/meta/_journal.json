@@ -834,6 +834,13 @@
       "when": 1796742076210,
       "tag": "0118_module_access_secondary_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796803258482,
+      "tag": "0119_owner_fiscal_close_doc_cancel_loyalty_zimra_read",
+      "breakpoints": true
     }
   ]
 }
