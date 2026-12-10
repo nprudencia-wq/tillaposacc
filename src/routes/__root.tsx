@@ -128,7 +128,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
 
-  useEffect(() => { void setupPWA(); }, []);
+  useEffect(() => { void setupPWA(); void import("@/lib/hardware").then((m) => m.keepPrinterConnected()); }, []);
 
   useEffect(() => {
     const purge = () => { if (navigator.onLine) void purgeDisabledStaffPins().catch(() => {}); };

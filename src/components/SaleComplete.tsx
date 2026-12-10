@@ -13,7 +13,7 @@ import { loadHardware, openDrawer, saveHardware, sendToPrinter } from "@/lib/har
 import { toast } from "sonner";
 import { receiptLogoRaster } from "@/lib/receipt-logo";
 
-export async function printReceipt(receipt: ReceiptData, settings: unknown) {
+export async function printReceipt(receipt: ReceiptData, settings: unknown, opts: { kick?: boolean } = {}) {
   const hw = loadHardware();
   if (hw.printer === "none") { printReceiptElement(); return; }
   const st = settings as (StoreInfo & { receipt_config?: unknown; logo_url?: string }) | undefined;
@@ -24,7 +24,7 @@ export async function printReceipt(receipt: ReceiptData, settings: unknown) {
       try { logo = await receiptLogoRaster(st.logo_url, config.paper_width); }
       catch { toast.warning("Logo unavailable; printing receipt details only"); }
     }
-    await sendToPrinter(receiptBytes(receipt, st, config, logo ? { logo } : {}), hw); toast.success("Receipt printed");
+    await sendToPrinter(receiptBytes(receipt, st, config, { ...(logo ? { logo } : {}), ...(opts.kick && hw.drawer === "printer" ? { kick: true } : {}) }), hw); toast.success("Receipt printed");
   }
   catch (e) { toast.error(`Printer: ${e instanceof Error ? e.message : "failed"}`); }
 }
@@ -34,8 +34,11 @@ export function SaleComplete({ receipt, onNext }: { receipt: ReceiptData; onNext
   const [automatic, setAutomatic] = useState(false);
   const { data: settings } = useSettings();
 
-  async function doPrint() {
-    await printReceipt(receipt, settings);
+  async function doPrint(kick = true) {
+    const hw = loadHardware();
+    // Drawer wired to the printer opens in the same print job; a separate drawer opens alongside.
+    if (kick && hw.drawer !== "none" && hw.drawer !== "printer" && hw.printer !== "none") openDrawer(hw).catch((e) => toast.error(`Drawer: ${e instanceof Error ? e.message : "failed"}`));
+    await printReceipt(receipt, settings, { kick });
   }
 
   useEffect(() => {
@@ -45,9 +48,10 @@ export function SaleComplete({ receipt, onNext }: { receipt: ReceiptData; onNext
     setAutomatic(saved);
     print.current?.focus();
     const cash = receipt.payments.some((p) => isCashMethod(p.method) && p.amount > 0);
-    if (hw.autoDrawer && cash && hw.drawer !== "none") openDrawer(hw).catch((e) => toast.error(`Drawer: ${e instanceof Error ? e.message : "failed"}`));
+    const kickWithPrint = saved && hw.drawer === "printer" && hw.printer !== "none";
+    if (hw.autoDrawer && cash && hw.drawer !== "none" && !kickWithPrint) openDrawer(hw).catch((e) => toast.error(`Drawer: ${e instanceof Error ? e.message : "failed"}`));
     if (saved) {
-      const id = window.setTimeout(() => void doPrint(), 350);
+      const id = window.setTimeout(() => void doPrint(kickWithPrint && hw.autoDrawer && cash), 350);
       return () => window.clearTimeout(id);
     }
     return undefined;

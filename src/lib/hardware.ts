@@ -56,16 +56,55 @@ async function serialWriter(port: any, baud: number): Promise<Writer> {
   return async (d) => { const w = port.writable.getWriter(); try { await w.write(d); } finally { w.releaseLock(); } };
 }
 
-async function btWriter(device: any): Promise<Writer> {
-  const server = await device.gatt.connect();
+let btDevice: any = null;
+let btTimer: number | undefined;
+
+async function btConnect(device: any): Promise<Writer> {
+  const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
   for (const s of await server.getPrimaryServices()) {
     for (const ch of await s.getCharacteristics()) {
       if (ch.properties.write || ch.properties.writeWithoutResponse) {
-        return async (d) => { for (let i = 0; i < d.length; i += 180) await ch.writeValueWithoutResponse?.(d.slice(i, i + 180)) ?? ch.writeValue(d.slice(i, i + 180)); };
+        return async (d) => {
+          for (let i = 0; i < d.length; i += 180) {
+            const part = d.slice(i, i + 180);
+            if (ch.properties.writeWithoutResponse) await ch.writeValueWithoutResponse(part); else await ch.writeValue(part);
+          }
+        };
       }
     }
   }
   throw new Error("No writable Bluetooth channel found");
+}
+
+/** Reconnect a dropped Bluetooth printer in the background (tablets sleep, printers power-save). */
+function scheduleBtReconnect(attempt = 0) {
+  if (typeof window === "undefined" || !btDevice) return;
+  window.clearTimeout(btTimer);
+  const delay = Math.min(30000, 1000 * 2 ** attempt);
+  btTimer = window.setTimeout(async () => {
+    if (!btDevice || btDevice.gatt?.connected) return;
+    try { writers.printer = await btConnect(btDevice); printerStatus = "connected"; }
+    catch { scheduleBtReconnect(attempt + 1); }
+  }, delay);
+}
+
+async function btWriter(device: any): Promise<Writer> {
+  if (btDevice !== device) {
+    btDevice = device;
+    device.addEventListener?.("gattserverdisconnected", () => { delete writers.printer; printerStatus = "disconnected"; scheduleBtReconnect(); });
+  }
+  return btConnect(device);
+}
+
+/** Call once on app start: reconnects an approved Bluetooth/USB printer without a prompt and keeps it alive. */
+export function keepPrinterConnected() {
+  if (typeof window === "undefined") return;
+  const cfg = loadHardware();
+  if (cfg.printer === "none" || cfg.printer === "network") return;
+  const tryNow = () => { void reconnect("printer", cfg.printer, cfg).catch(() => scheduleBtReconnect(1)); };
+  tryNow();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tryNow(); });
+  window.addEventListener("online", tryNow);
 }
 
 /** Ask the browser to choose a device (must run from a button tap). */
@@ -84,7 +123,10 @@ async function reconnect(target: "printer" | "drawer", link: string, cfg: Hardwa
   const idx = target === "drawer" && link === (cfg.printer as string) ? 1 : 0;
   if (link === "usb" && nav.usb) { const d = (await nav.usb.getDevices())[idx] ?? (await nav.usb.getDevices())[0]; if (d) writers[target] = await usbWriter(d); }
   if (link === "serial" && nav.serial) { const ports = await nav.serial.getPorts(); const p = ports[idx] ?? ports[0]; if (p) writers[target] = await serialWriter(p, cfg.baud); }
-  if (link === "bluetooth" && nav.bluetooth?.getDevices) { const d = (await nav.bluetooth.getDevices())[0]; if (d) writers[target] = await btWriter(d); }
+  if (link === "bluetooth") {
+    const d = btDevice ?? (nav.bluetooth?.getDevices ? (await nav.bluetooth.getDevices())[0] : null);
+    if (d) writers[target] = await btWriter(d);
+  }
   return writers[target];
 }
 
@@ -98,7 +140,14 @@ async function writePrinter(bytes: Uint8Array, cfg = loadHardware()) {
   }
   const w = await reconnect("printer", cfg.printer, cfg);
   if (!w) throw new Error("Printer not connected — tap Connect printer");
-  try { await w(bytes); } catch (e) { delete writers.printer; throw e; }
+  try { await w(bytes); }
+  catch (e) {
+    // One silent retry after reconnecting (common after the tablet or printer slept).
+    delete writers.printer;
+    const again = await reconnect("printer", cfg.printer, cfg).catch(() => undefined);
+    if (!again) throw e;
+    await again(bytes);
+  }
 }
 
 export async function sendToPrinter(bytes: Uint8Array, cfg = loadHardware()) {
