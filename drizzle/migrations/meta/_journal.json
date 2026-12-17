@@ -841,6 +841,13 @@
       "when": 1796803258482,
       "tag": "0119_owner_fiscal_close_doc_cancel_loyalty_zimra_read",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797496861049,
+      "tag": "0120_float_limit_guard_and_staff_role_check_privacy",
+      "breakpoints": true
     }
   ]
 }
